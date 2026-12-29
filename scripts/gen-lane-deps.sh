@@ -1,6 +1,6 @@
 #!/bin/bash
 # Rewrite lanes.deps: which of our own packages each package builds against. Needs a repo of built RPMs (a repo directory,
-# for example the published pantheon-repo or the output of scripts/local-build.sh). Usage: scripts/gen-lane-deps.sh <repo-dir>...
+# for example the published orbylis-repo or the output of scripts/local-build.sh). Usage: scripts/gen-lane-deps.sh <repo-dir>...
 set -eu
 here=$(cd "$(dirname "$0")/.." && pwd)
 args=(); i=0; for r in "$@"; do args+=(-v "$(cd "$r" && pwd)":/repos/$i:ro,Z); i=$((i+1)); done

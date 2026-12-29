@@ -55,7 +55,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  REPO_IMAGE: ghcr.io/orbylis/pantheon-repo
+  REPO_IMAGE: ghcr.io/orbylis/orbylis-repo
 
 jobs:
   plan:
@@ -375,12 +375,12 @@ w(f"""
           owner: orbylis
           repositories: os-image
 
-      - name: Dispatch pantheon-repo-updated to os-image
+      - name: Dispatch orbylis-repo-updated to os-image
         env:
           GH_TOKEN: ${{{{ steps.app.outputs.token }}}}
         run: |
           gh api repos/orbylis/os-image/dispatches \\
-            -f event_type=pantheon-repo-updated \\
+            -f event_type=orbylis-repo-updated \\
             -F "client_payload[sha]=${{GITHUB_SHA::7}}" \\
             -F "client_payload[source]=${{{{ github.event.client_payload.repo || github.event_name }}}}"
 """)

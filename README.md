@@ -68,11 +68,11 @@ Standing deviations from the Fedora guidelines: our own components are `Version:
 - App IDs are `org.orbylis.<name>` (D-Bus names, desktop files, icons, resource paths, polkit actions). GSettings schema IDs, `org.pantheon.*` and the `io_elementary_pantheon_*` protocol names keep their upstream names. `scripts/rename-ids.py --check` (wrapper `scripts/check-ids.sh`) fails when an old app ID shows up in a source tree.
 
 ## Publishing (GitHub Packages / GHCR)
-GitHub Packages has no RPM registry, so CI publishes the built dnf repository as an OCI image: `ghcr.io/orbylis/pantheon-repo` (`/repo` inside the image). `.github/workflows/build-rpms.yml` builds every spec in `build-order.txt` with `scripts/local-build.sh`, runs `createrepo_c`, and pushes `Containerfile.repo`.
+GitHub Packages has no RPM registry, so CI publishes the built dnf repository as an OCI image: `ghcr.io/orbylis/orbylis-repo` (`/repo` inside the image). `.github/workflows/build-rpms.yml` builds every spec in `build-order.txt` with `scripts/local-build.sh`, runs `createrepo_c`, and pushes `Containerfile.repo`.
 
-`os-image` consumes it at build time (`RUN --mount=type=bind,from=...`), so the final OS image carries no extra repo. After the first push, set the `pantheon-repo` package visibility to **public** so other builds can pull it.
+`os-image` consumes it at build time (`RUN --mount=type=bind,from=...`), so the final OS image carries no extra repo. After the first push, set the `orbylis-repo` package visibility to **public** so other builds can pull it.
 
-Local run: `scripts/local-build.sh ./rpmout`, then `cp -r rpmout/repo repo && podman build -f Containerfile.repo -t localhost/pantheon-repo .`.
+Local run: `scripts/local-build.sh ./rpmout`, then `cp -r rpmout/repo repo && podman build -f Containerfile.repo -t localhost/orbylis-repo .`.
 
 ## How CI builds the packages: lanes
 `.github/workflows/build-rpms.yml` is generated (`scripts/gen-workflow.py`) from `lanes.tsv`: a **lane** is a job, every package in it is a **step**, and a lane's `needs` name the lanes whose RPMs its packages build against. Independent lanes build in parallel. So the Actions page shows which lane and which package is building, and a failing package fails only its lane and the lanes that need it. `scripts/lint-lanes.py` (run first in every build) checks that every package is in exactly one lane, that lanes form a DAG, and that no package builds against a package in a lane it does not need (`lanes.deps`, refreshed with `scripts/gen-lane-deps.sh <repo-dir>` when a spec gains a `BuildRequires` on one of our packages). It also fails if `build-rpms.yml` is out of date: edit `lanes.tsv`, run `scripts/gen-workflow.py`, commit both. A new package goes into `build-order.txt` and a lane.

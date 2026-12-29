@@ -2,7 +2,7 @@
 # Usage: scripts/follow-component-tag.sh [orbylis-<repo>]
 # Moves components.tsv and the spec of every component (or of those built from that repository) to the repository's newest
 # Orbylis tag, 27.0-<N>. A tag is taken only when its commit passed that repository's Test workflow and it follows from the
-# tag packaged now. Used by the build-rpms workflow, so a green commit on a component's main flows into pantheon-repo.
+# tag packaged now. Used by the build-rpms workflow, so a green commit on a component's main flows into orbylis-repo.
 # Needs gh and network access to the repositories.
 #
 # A component with no directory under specs/ keeps its spec in its own repository: only components.tsv moves. granite*

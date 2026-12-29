@@ -5,7 +5,7 @@ name: Follow upstream releases
 # first and committed only when it builds, so a release that doesn't can't hold up other packages.
 on:
   schedule:
-    # Ahead of the Flatpak remote's daily run, which rebuilds the runtimes from pantheon-repo
+    # Ahead of the Flatpak remote's daily run, which rebuilds the runtimes from orbylis-repo
     - cron: "17 2 * * *"
   workflow_dispatch:
 
