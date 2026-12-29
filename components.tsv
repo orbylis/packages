@@ -1,12 +1,12 @@
 granite7	7.9.0	7.9.0-6	granite
 pantheon-wayland	9.0.0	9.0.0-4
 gala	9.0.0	27.0-55
-wingpanel	9.0.0	27.0-25
+wingpanel	9.0.0	27.0-26
 dock	9.0.0	27.0-22
 greeter	8.1.2	27.0-23
 session-settings	8.1.0	27.0-14
 settings-daemon	9.0.0	27.0-37
-settings	9.0.0	27.0-12
+settings	9.0.0	27.0-13
 applications-menu	8.0.4	27.0-19
 files	7.3.4	27.0-25
 terminal	8.1.1	27.0-23
