@@ -51,7 +51,7 @@ appcenter	8.5.0	27.0-29
 granite6	6.3.0	6.3.0-2	granite
 installer	9.0.0	27.0-17
 initial-setup	8.0.1	27.0-14
-sideload	6.3.1	27.0-11
+sideload	6.3.1	27.0-12
 settings-notifications	8.0.1	27.0-11
 settings-onlineaccounts	8.0.2	27.0-11
 settings-printers	8.0.2	27.0-7
@@ -62,7 +62,7 @@ settings-vr	27.0	27.0-3
 monitor	8.0.1	27.0-12
 contractor	9.0.0	27.0-12
 shortcut-overlay	8.1.0	27.0-11
-feedback	9.0.0	27.0-13
+feedback	9.0.0	27.0-14
 tailscale	27.0	27.0-12
 activity	27.0	27.0-7
 link	27.0	27.0-5
@@ -80,8 +80,8 @@ afterimage	27.0	27.0-11
 panel-dictation	27.0	27.0-7
 marble	27.0	27.0-24
 models	27.0	27.0-18
-settings-ai	27.0	27.0-18
-settings-pairing	27.0	27.0-7
+settings-ai	27.0	27.0-19
+settings-pairing	27.0	27.0-8
 panel-models	27.0	27.0-8
 panel-agents	27.0	27.0-10
 agent	27.0	27.0-16
