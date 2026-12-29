@@ -25,7 +25,7 @@
 
 Name:           flatpak
 Version:        1.19.0^really%{real_flatpak_version}
-Release:        1.orbylis12%{?dist}
+Release:        1.orbylis13%{?dist}
 Summary:        Application deployment framework for desktop apps
 
 License:        LGPL-2.1-or-later

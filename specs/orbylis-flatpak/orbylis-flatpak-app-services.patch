@@ -17,7 +17,7 @@ index 8df7a6b..94382a4 100644
 + * installed code and the approved access always match. The service turns down every per-user installation: apps
 + * with services are only installed for everyone. */
 +#define ORBYLIS_SERVICE_REMOTE "orbylis"
-+#define ORBYLIS_SERVICE_URL "oci+https://flatpak.orbylis.org"
++#define ORBYLIS_SERVICE_URL "oci+https://flatpak.orbylis.org/27.0"
 +#define ORBYLIS_SERVICE_POLICY_MAX (64 * 1024)
 +
 +static gboolean
