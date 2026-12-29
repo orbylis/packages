@@ -342,20 +342,6 @@ w(f"""
           rm -f repo/.done-* repo/.plan-*
           find repo -maxdepth 1 \\( -name "*-debuginfo-*.rpm" -o -name "*-debugsource-*.rpm" \\) -print -delete
 
-      # Once: repos published before this one held the debug packages. Their symbols go out before the first repo without them.
-      - uses: actions/checkout@v4
-        with:
-          repository: orbylis/orbylis-debuginfod
-          ref: {DEBUGINFOD_TAG}
-          path: debuginfod
-      - name: Publish the symbols of the previous repo
-        env:
-          SIGNING_KEY: ${{{{ secrets.RPM_SIGNING_KEY }}}}
-          SIGNING_PASSPHRASE: ${{{{ secrets.RPM_SIGNING_PASSPHRASE }}}}
-          GHCR_USER: ${{{{ github.actor }}}}
-          GHCR_TOKEN: ${{{{ secrets.GITHUB_TOKEN }}}}
-        run: scripts/publish-symbols.sh --backfill "$REPO_IMAGE:latest" "$PWD/debuginfod"
-
       # Signs the copy that is published, so RPMs carried over from earlier builds are signed too. See docs/adr/0034-signed-packages.md.
       - name: Sign the RPMs and the repodata
         env:
