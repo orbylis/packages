@@ -1,6 +1,6 @@
 #!/bin/bash
 # Usage: scripts/follow-fedora.sh <name>
-# Moves specs/oculus-<name> (marked by a FEDORA file, see scripts/apply-source-rpm.sh) to the current source package of
+# Moves specs/orbylis-<name> (marked by a FEDORA file, see scripts/apply-source-rpm.sh) to the current source package of
 # the Fedora release we ship, updates included, after checking its Fedora signature. For patched rebuilds that stay
 # until Fedora takes the change itself (unlike RAWHIDE, which runs ahead of the Fedora we ship). Runs in containers
 # (podman), so it works on any host. The marker is `package=<source package>` and optionally `series=` to limit versions.
@@ -9,7 +9,7 @@ set -euo pipefail
 name=${1:?package name, e.g. accountsservice}
 [[ $name =~ ^[a-z0-9-]+$ ]] || { echo "refusing odd name: $name" >&2; exit 1; }
 here=$(cd "$(dirname "$0")/.." && pwd)
-dir=$here/specs/oculus-$name
+dir=$here/specs/orbylis-$name
 package=$(sed -n 's/^package=//p' "$dir/FEDORA")
 [[ $package =~ ^[A-Za-z0-9._+-]+$ ]] || { echo "refusing odd source package name: $package" >&2; exit 1; }
 FEDORA_VERSION=${FEDORA_VERSION:-45}

@@ -19,6 +19,6 @@ done
 
 for marker in "$repo"/.done-*; do
     [ -e "$marker" ] || continue
-    kept=; for d in "$@"; do [ ! -d "$d/oculus-${marker##*/.done-}" ] || kept=1; done
+    kept=; for d in "$@"; do [ ! -d "$d/orbylis-${marker##*/.done-}" ] || kept=1; done
     [ -n "$kept" ] || rm -f "$marker"
 done

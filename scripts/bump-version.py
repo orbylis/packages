@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Give an Oculus component repository the Oculus Desktop version.
+"""Give an Orbylis component repository the Orbylis Desktop version.
 
 usage: bump-version.py [--version 27.0] [--date YYYY-MM-DD] REPO_DIR...
 
-* the top-level meson.build project() version becomes the Oculus Desktop version (27.0),
+* the top-level meson.build project() version becomes the Orbylis Desktop version (27.0),
 * every AppStream metainfo gets that release as its newest <release> (the elementary base stays in packages/upstream-bases.tsv),
 * libraries whose file version comes from meson.project_version() keep their old version (a changed version changes the
   soname and every dependant), see PINNED below.
-Idempotent. Version 27.0 is the first Oculus Desktop release; later releases pass --version 27.1 and so on.
+Idempotent. Version 27.0 is the first Orbylis Desktop release; later releases pass --version 27.1 and so on.
 """
 import os
 import re
@@ -15,8 +15,8 @@ import sys
 
 # (repo dir name, file, previous project version is pinned in place of meson.project_version() on library() version: lines)
 PINNED = {
-    "oculus-wingpanel": ["lib/meson.build"],
-    "oculus-files": ["libcore/meson.build"],
+    "orbylis-wingpanel": ["lib/meson.build"],
+    "orbylis-files": ["libcore/meson.build"],
 }
 PROJECT_RE = re.compile(r"(project\s*\((?:[^()]|\([^()]*\))*?(?<![\w])version\s*:\s*')([^']+)(')", re.S)
 
@@ -67,7 +67,7 @@ def add_release(path, version, date):
     m = re.search(r"(\n([ \t]*)<release\b)", text)
     ind = m.group(2) if m else "    "
     entry = (f'\n{ind}<release version="{version}" date="{date}" urgency="medium">\n{ind}  <description>\n'
-             f'{ind}    <p>Part of Oculus Desktop {version}.</p>\n{ind}  </description>\n{ind}</release>')
+             f'{ind}    <p>Part of Orbylis Desktop {version}.</p>\n{ind}  </description>\n{ind}</release>')
     text = text.replace("<releases>", "<releases>" + entry, 1)
     open(path, "w", encoding="utf-8").write(text)
     return True

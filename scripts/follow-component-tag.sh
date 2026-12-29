@@ -1,7 +1,7 @@
 #!/bin/bash
-# Usage: scripts/follow-component-tag.sh [oculus-<repo>]
+# Usage: scripts/follow-component-tag.sh [orbylis-<repo>]
 # Moves components.tsv and the spec of every component (or of those built from that repository) to the repository's newest
-# Oculus tag, 27.0-<N>. A tag is taken only when its commit passed that repository's Test workflow and it follows from the
+# Orbylis tag, 27.0-<N>. A tag is taken only when its commit passed that repository's Test workflow and it follows from the
 # tag packaged now. Used by the build-rpms workflow, so a green commit on a component's main flows into pantheon-repo.
 # Needs gh and network access to the repositories.
 #
@@ -10,16 +10,16 @@
 # pantheon-wayland keeps its series in the same way.
 set -euo pipefail
 only=${1:-}
-[[ -z $only || $only =~ ^oculus-[a-z0-9-]+$ ]] || { echo "refusing odd repo name: $only" >&2; exit 1; }
+[[ -z $only || $only =~ ^orbylis-[a-z0-9-]+$ ]] || { echo "refusing odd repo name: $only" >&2; exit 1; }
 cd "$(dirname "$0")/.."
 pattern='^[0-9]+(\.[0-9]+)+-[0-9]+$'
 
 # green <repo> <commit>: did the Test workflow pass for it on a push or a run by hand?
 green() {
   local n
-  n=$(gh api "repos/oculus-desktop/$1/actions/workflows/test.yml/runs?head_sha=$2&status=success" \
+  n=$(gh api "repos/orbylis/$1/actions/workflows/test.yml/runs?head_sha=$2&status=success" \
         --jq "[.workflow_runs[] | select((.event == \"push\" or .event == \"workflow_dispatch\")
-              and .head_repository.full_name == \"oculus-desktop/$1\")] | length" 2>/dev/null) || return 1
+              and .head_repository.full_name == \"orbylis/$1\")] | length" 2>/dev/null) || return 1
   [ "$n" -gt 0 ]
 }
 
@@ -27,9 +27,9 @@ changed=0
 while IFS=$'\t' read -r name v t r; do
   [ -n "$name" ] && [[ $name != \#* ]] || continue
   series=; case $name in granite*|pantheon-wayland) series=$v ;; esac
-  repo=oculus-${r:-$name}
+  repo=orbylis-${r:-$name}
   [ -z "$only" ] || [ "$repo" = "$only" ] || continue
-  spec=specs/oculus-$name/oculus-$name.spec
+  spec=specs/orbylis-$name/orbylis-$name.spec
   [ -f "$spec" ] || [ ! -d "${spec%/*}" ] || continue
   # The spec says what is packaged: components.tsv can lag behind it
   current=
@@ -37,7 +37,7 @@ while IFS=$'\t' read -r name v t r; do
   if [ -z "$current" ] || [[ $current == *%* ]]; then current=${t:-$v}; fi
 
   # "<tag> <commit>", newest first; a peeled "^{}" line (an annotated tag's commit) replaces the tag object's
-  refs=$(git ls-remote --tags "https://github.com/oculus-desktop/$repo" 2>/dev/null) \
+  refs=$(git ls-remote --tags "https://github.com/orbylis/$repo" 2>/dev/null) \
     || { echo "warning: can't list the tags of $repo" >&2; continue; }
   tags=$(awk '{ name = $2; sub("^refs/tags/", "", name); peeled = sub("\\^\\{\\}$", "", name)
                 if (peeled || !(name in sha)) sha[name] = $1 } END { for (n in sha) print n, sha[n] }' <<<"$refs" \
@@ -53,7 +53,7 @@ while IFS=$'\t' read -r name v t r; do
   done <<<"$tags"
   [ -n "$tag" ] || continue
 
-  compare=$(gh api "repos/oculus-desktop/$repo/compare/$current...$tag") \
+  compare=$(gh api "repos/orbylis/$repo/compare/$current...$tag") \
     || { echo "warning: can't compare $current with $tag on $repo" >&2; continue; }
   if [ "$(jq -r .status <<<"$compare")" != ahead ]; then
     echo "warning: $name: $tag does not follow from $current, left alone" >&2
@@ -73,7 +73,7 @@ while IFS=$'\t' read -r name v t r; do
   sed -i -e "/^Source0:/s/$current/$tag/g" -e "/^%autosetup/s/$current/$tag/g" \
     -e "s/^Version:.*/Version:        $ver/" -e "s/^Release:\([[:space:]]*\)[0-9][0-9]*/Release:\1$rel/" "$spec"
   # What changed, from the commit subjects. % would be read as an rpm macro.
-  { echo "* $(LC_ALL=C date '+%a %b %d %Y') Oculus Desktop <noreply@oculus-desktop.invalid> - $tag"
+  { echo "* $(LC_ALL=C date '+%a %b %d %Y') Orbylis Desktop <noreply@orbylis-desktop.invalid> - $tag"
     jq -r '.commits | reverse | .[:20][] | "- " + (.commit.message | split("\n")[0] | gsub("%"; "%%"))' <<<"$compare"
     echo; } > changelog.new
   sed -i '/^%changelog/r changelog.new' "$spec"

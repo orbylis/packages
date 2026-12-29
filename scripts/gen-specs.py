@@ -32,25 +32,25 @@ EXTRA = {
 # Runtime Requires (not discoverable from meson.build).
 RUNTIME = {
     "session-settings": ["gnome-session", "xorg-x11-server-Xwayland", "gnome-settings-daemon"],  # not gnome-session-wayland-session (-> gnome-shell, gdm)
-    "panel-bluetooth": ["oculus-bluetooth-daemon"],
-    "settings-bluetooth": ["oculus-bluetooth-daemon"],
+    "panel-bluetooth": ["orbylis-bluetooth-daemon"],
+    "settings-bluetooth": ["orbylis-bluetooth-daemon"],
     # Fedora bootc backends; "?name" emits Recommends instead of Requires
     # also needs the housekeeping gschema (and cleanup backend) from settings-daemon
-    "settings-security-privacy": ["firewalld", "polkit", "systemd", "oculus-settings-daemon"],
+    "settings-security-privacy": ["firewalld", "polkit", "systemd", "orbylis-settings-daemon"],
     "settings-locale": ["accountsservice", "systemd", "glibc-langpack-en"],
     "settings-datetime": ["systemd", "chrony"],
     # org.freedesktop.ibus.general schema (ships in ibus, not ibus-libs); settings aborts at startup without it
     "settings-keyboard": ["ibus"],
     "panel-keyboard": ["ibus"],
     # onboarding hard-aborts without the appcenter and settings-daemon (housekeeping, system-update, ...) gschemas
-    "onboarding": ["oculus-appcenter", "oculus-settings-daemon"],
+    "onboarding": ["orbylis-appcenter", "orbylis-settings-daemon"],
     "settings-printers": ["cups", "cups-pk-helper"],
     "settings-sharing": ["rygel"],
     "settings-onlineaccounts": ["evolution-data-server", "gnome-online-accounts", "gnome-online-accounts-gtk"],
     "settings-wacom": ["libwacom"],
     "sideload": ["flatpak"],
     "monitor": ["udisks2"],
-    "settings-power": ["oculus-gala", "gnome-settings-daemon", "upower", "power-profiles-daemon", "?iio-sensor-proxy"],
+    "settings-power": ["orbylis-gala", "gnome-settings-daemon", "upower", "power-profiles-daemon", "?iio-sensor-proxy"],
 }
 # Dependencies to drop (alternative branches / unavailable optional features).
 EXCLUDE = {"gala": ["gala"], "panel-datetime": ["libecal-1.2", "libical"]}  # use libecal-2.0 branch
@@ -58,9 +58,9 @@ NODEBUG = {"settings-security-privacy", "session-settings", "stylesheet", "icons
 MESON_OPTS = {"monitor": "-Dindicator-wingpanel=enabled", "settings": "-Dexample=false", "wingpanel": "-Dexample=false"}
 # Extra %install lines (hand fixes that must survive regeneration).
 POST_INSTALL = {
-    # oculus-backgrounds owns /usr/share/backgrounds/elementaryos-default (the greeter's fallback wallpaper).
+    # orbylis-backgrounds owns /usr/share/backgrounds/elementaryos-default (the greeter's fallback wallpaper).
     "wallpapers": "rm -f %{buildroot}%{_datadir}/backgrounds/elementaryos-default",
-    # oculus-release ships the Oculus distributor logo into the elementary theme; drop the upstream one.
+    # orbylis-release ships the Orbylis distributor logo into the elementary theme; drop the upstream one.
     "icons": "rm -f %{buildroot}%{_datadir}/icons/elementary/places/symbolic/distributor-logo-symbolic.svg",
 }
 # Components whose -devel content is split into a -devel subpackage (SDK-only).
@@ -70,45 +70,45 @@ DEVEL_SPLIT = r"""
 grep -E '^/usr/include/|/pkgconfig/|^/usr/share/vala/|^/usr/share/gir-1.0/|^/usr/lib64/lib[^/]*\.so$' %{name}.files > %{name}-devel.files || true
 grep -vxFf %{name}-devel.files %{name}.files > %{name}-main.files || cp %{name}.files %{name}-main.files
 """
-POST_INSTALL["default-settings"] = "# pantheon-portals.conf is owned by oculus-portals (merged config); shipping it here too is a file conflict\nrm -f %{buildroot}%{_datadir}/xdg-desktop-portal/pantheon-portals.conf\n# Fedora's libcupsfilters (pulled in by cups) owns default-testpage.pdf\nrm -f %{buildroot}%{_datadir}/cups/data/default-testpage.pdf\n"
+POST_INSTALL["default-settings"] = "# pantheon-portals.conf is owned by orbylis-portals (merged config); shipping it here too is a file conflict\nrm -f %{buildroot}%{_datadir}/xdg-desktop-portal/pantheon-portals.conf\n# Fedora's libcupsfilters (pulled in by cups) owns default-testpage.pdf\nrm -f %{buildroot}%{_datadir}/cups/data/default-testpage.pdf\n"
 POST_INSTALL.update({
-    "icons": POST_INSTALL.get("icons", '') + "# Oculus Desktop: these descriptions are about the whole system, not about a product we are not shipping.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -i \\\n    -e 's| for elementary OS and its desktop environment: Pantheon\\.| for Oculus Desktop.|' \\\n    -e 's|for elementary OS</summary>|for Oculus Desktop</summary>|' \\\n    -e 's|apps built for elementary OS\\.|apps built for Oculus Desktop.|' {} +\n",
-    "stylesheet": POST_INSTALL.get("stylesheet", '') + "# Oculus Desktop: these descriptions are about the whole system, not about a product we are not shipping.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -i \\\n    -e 's| for elementary OS and its desktop environment: Pantheon\\.| for Oculus Desktop.|' \\\n    -e 's|for elementary OS</summary>|for Oculus Desktop</summary>|' \\\n    -e 's|apps built for elementary OS\\.|apps built for Oculus Desktop.|' {} +\n",
-    'appcenter': "# Oculus Desktop: keep only the Oculus screenshots; drop the ones that still show elementary OS or an empty/headless state.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -z -i \\\n    -e 's|\\n *<screenshot[^>]*>\\n\\( *<caption[^>]*>[^<]*</caption>\\n\\)* *<image>[^<]*screenshot-updates.png</image>\\n *</screenshot>||' \\\n    -e 's|\\n *<screenshot[^>]*>\\n\\( *<caption[^>]*>[^<]*</caption>\\n\\)* *<image>[^<]*screenshot-payment.png</image>\\n *</screenshot>||' {} +\n",
-    'applications-menu': "# Oculus Desktop: no stock screenshots (they show elementary OS); listings have none until Oculus ones exist.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -z -i -e 's|\\n *<screenshots>.*</screenshots>||' {} +\n",
-    'files': "# Oculus Desktop: all three Files screenshots (grid, list, column) are Oculus Desktop captures served from our repository; nothing to drop.\n",
-    'greeter': "# Oculus Desktop: no stock screenshots (they show elementary OS); listings have none until Oculus ones exist.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -z -i -e 's|\\n *<screenshots>.*</screenshots>||' {} +\n",
-    'onboarding': "# Oculus Desktop: no stock screenshots (they show elementary OS); listings have none until Oculus ones exist.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -z -i -e 's|\\n *<screenshots>.*</screenshots>||' {} +\n",
-    'panel-bluetooth': "# Oculus Desktop: no stock screenshots (they show elementary OS); listings have none until Oculus ones exist.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -z -i -e 's|\\n *<screenshots>.*</screenshots>||' {} +\n",
-    'panel-datetime': "# Oculus Desktop: no stock screenshots (they show elementary OS); listings have none until Oculus ones exist.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -z -i -e 's|\\n *<screenshots>.*</screenshots>||' {} +\n",
-    'panel-keyboard': "# Oculus Desktop: no stock screenshots (they show elementary OS); listings have none until Oculus ones exist.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -z -i -e 's|\\n *<screenshots>.*</screenshots>||' {} +\n",
-    'panel-network': "# Oculus Desktop: no stock screenshots (they show elementary OS); listings have none until Oculus ones exist.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -z -i -e 's|\\n *<screenshots>.*</screenshots>||' {} +\n",
-    'panel-nightlight': "# Oculus Desktop: no stock screenshots (they show elementary OS); listings have none until Oculus ones exist.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -z -i -e 's|\\n *<screenshots>.*</screenshots>||' {} +\n",
-    'panel-notifications': "# Oculus Desktop: no stock screenshots (they show elementary OS); listings have none until Oculus ones exist.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -z -i -e 's|\\n *<screenshots>.*</screenshots>||' {} +\n",
-    'panel-power': "# Oculus Desktop: no stock screenshots (they show elementary OS); listings have none until Oculus ones exist.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -z -i -e 's|\\n *<screenshots>.*</screenshots>||' {} +\n",
-    'panel-sound': "# Oculus Desktop: no stock screenshots (they show elementary OS); listings have none until Oculus ones exist.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -z -i -e 's|\\n *<screenshots>.*</screenshots>||' {} +\n",
-    'pantheon-agent-polkit': "# Oculus Desktop: no stock screenshots (they show elementary OS); listings have none until Oculus ones exist.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -z -i -e 's|\\n *<screenshots>.*</screenshots>||' {} +\n",
-    'quick-settings': "# Oculus Desktop: no stock screenshots (they show elementary OS); listings have none until Oculus ones exist.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -z -i -e 's|\\n *<screenshots>.*</screenshots>||' {} +\n",
-    'settings-bluetooth': "# Oculus Desktop: no stock screenshots (they show elementary OS); listings have none until Oculus ones exist.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -z -i -e 's|\\n *<screenshots>.*</screenshots>||' {} +\n",
-    'settings-datetime': "# Oculus Desktop: no stock screenshots (they show elementary OS); listings have none until Oculus ones exist.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -z -i -e 's|\\n *<screenshots>.*</screenshots>||' {} +\n",
-    'settings-display': "# Oculus Desktop: no stock screenshots (they show elementary OS); listings have none until Oculus ones exist.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -z -i -e 's|\\n *<screenshots>.*</screenshots>||' {} +\n",
-    'settings-locale': "# Oculus Desktop: no stock screenshots (they show elementary OS); listings have none until Oculus ones exist.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -z -i -e 's|\\n *<screenshots>.*</screenshots>||' {} +\n",
-    'settings-network': "# Oculus Desktop: no stock screenshots (they show elementary OS); listings have none until Oculus ones exist.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -z -i -e 's|\\n *<screenshots>.*</screenshots>||' {} +\n",
-    'settings-screentime-limits': "# Oculus Desktop: no stock screenshots (they show elementary OS); listings have none until Oculus ones exist.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -z -i -e 's|\\n *<screenshots>.*</screenshots>||' {} +\n",
-    'settings-security-privacy': "# Oculus Desktop: no stock screenshots (they show elementary OS); listings have none until Oculus ones exist.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -z -i -e 's|\\n *<screenshots>.*</screenshots>||' {} +\n",
-    'settings-sound': "# Oculus Desktop: no stock screenshots (they show elementary OS); listings have none until Oculus ones exist.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -z -i -e 's|\\n *<screenshots>.*</screenshots>||' {} +\n",
-    'settings-useraccounts': "# Oculus Desktop: no stock screenshots (they show elementary OS); listings have none until Oculus ones exist.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -z -i -e 's|\\n *<screenshots>.*</screenshots>||' {} +\n",
-    'terminal': "# Oculus Desktop: keep only the Oculus screenshots; drop the ones that still show elementary OS or an empty/headless state.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -z -i \\\n    -e 's|\\n *<screenshot[^>]*>\\n\\( *<caption>[^<]*</caption>\\n\\)\\? *<image>[^<]*screenshot-high-contrast.png</image>\\n *</screenshot>||' \\\n    -e 's|\\n *<screenshot[^>]*>\\n\\( *<caption>[^<]*</caption>\\n\\)\\? *<image>[^<]*screenshot-paste-protection.png</image>\\n *</screenshot>||' \\\n    -e 's|\\n *<screenshot[^>]*>\\n\\( *<caption>[^<]*</caption>\\n\\)\\? *<image>[^<]*screenshot-custom-style.png</image>\\n *</screenshot>||' {} +\n",
-    'wingpanel': "# Oculus Desktop: no stock screenshots (they show elementary OS); listings have none until Oculus ones exist.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -z -i -e 's|\\n *<screenshots>.*</screenshots>||' {} +\n",
-    'settings-keyboard': "# Oculus Desktop: keep only the Oculus screenshots; drop the ones that still show elementary OS or an empty/headless state.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -z -i \\\n    -e 's|\\n *<screenshot[^>]*>\\n *<image>[^<]*screenshot-input-method.png</image>\\n *</screenshot>||' \\\n    -e 's|\\n *<screenshot[^>]*>\\n *<image>[^<]*screenshot-behavior.png</image>\\n *</screenshot>||' {} +\n",
-    'settings-applications': '# Oculus Desktop: keep only the Oculus screenshots; drop the ones that still show elementary OS or an empty/headless state.\nfind %{buildroot} \\( -name \'*.metainfo.xml\' -o -name \'*.appdata.xml\' \\) -exec sed -z -i \\\n    -e \'s|\\n *<screenshot[^>]*>\\n *<image>[^<]*screenshot-permissions.png</image>\\n *</screenshot>||\' \\\n    -e \'s|\\n *<screenshot[^>]*>\\n *<image>[^<]*screenshot-startup.png</image>\\n *</screenshot>||\' \\\n    -e \'s|<screenshot>\\(\\n *<image>[^<]*screenshot-defaults.png</image>\\)|<screenshot type="default">\\1|\' {} +\n',
-    'settings-system': "# Oculus Desktop: no stock screenshots (they show elementary OS); listings have none until Oculus ones exist.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -z -i -e 's|\\n *<screenshots>.*</screenshots>||' {} +\n",
+    "icons": POST_INSTALL.get("icons", '') + "# Orbylis Desktop: these descriptions are about the whole system, not about a product we are not shipping.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -i \\\n    -e 's| for elementary OS and its desktop environment: Pantheon\\.| for Orbylis Desktop.|' \\\n    -e 's|for elementary OS</summary>|for Orbylis Desktop</summary>|' \\\n    -e 's|apps built for elementary OS\\.|apps built for Orbylis Desktop.|' {} +\n",
+    "stylesheet": POST_INSTALL.get("stylesheet", '') + "# Orbylis Desktop: these descriptions are about the whole system, not about a product we are not shipping.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -i \\\n    -e 's| for elementary OS and its desktop environment: Pantheon\\.| for Orbylis Desktop.|' \\\n    -e 's|for elementary OS</summary>|for Orbylis Desktop</summary>|' \\\n    -e 's|apps built for elementary OS\\.|apps built for Orbylis Desktop.|' {} +\n",
+    'appcenter': "# Orbylis Desktop: keep only the Orbylis screenshots; drop the ones that still show elementary OS or an empty/headless state.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -z -i \\\n    -e 's|\\n *<screenshot[^>]*>\\n\\( *<caption[^>]*>[^<]*</caption>\\n\\)* *<image>[^<]*screenshot-updates.png</image>\\n *</screenshot>||' \\\n    -e 's|\\n *<screenshot[^>]*>\\n\\( *<caption[^>]*>[^<]*</caption>\\n\\)* *<image>[^<]*screenshot-payment.png</image>\\n *</screenshot>||' {} +\n",
+    'applications-menu': "# Orbylis Desktop: no stock screenshots (they show elementary OS); listings have none until Orbylis ones exist.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -z -i -e 's|\\n *<screenshots>.*</screenshots>||' {} +\n",
+    'files': "# Orbylis Desktop: all three Files screenshots (grid, list, column) are Orbylis Desktop captures served from our repository; nothing to drop.\n",
+    'greeter': "# Orbylis Desktop: no stock screenshots (they show elementary OS); listings have none until Orbylis ones exist.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -z -i -e 's|\\n *<screenshots>.*</screenshots>||' {} +\n",
+    'onboarding': "# Orbylis Desktop: no stock screenshots (they show elementary OS); listings have none until Orbylis ones exist.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -z -i -e 's|\\n *<screenshots>.*</screenshots>||' {} +\n",
+    'panel-bluetooth': "# Orbylis Desktop: no stock screenshots (they show elementary OS); listings have none until Orbylis ones exist.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -z -i -e 's|\\n *<screenshots>.*</screenshots>||' {} +\n",
+    'panel-datetime': "# Orbylis Desktop: no stock screenshots (they show elementary OS); listings have none until Orbylis ones exist.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -z -i -e 's|\\n *<screenshots>.*</screenshots>||' {} +\n",
+    'panel-keyboard': "# Orbylis Desktop: no stock screenshots (they show elementary OS); listings have none until Orbylis ones exist.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -z -i -e 's|\\n *<screenshots>.*</screenshots>||' {} +\n",
+    'panel-network': "# Orbylis Desktop: no stock screenshots (they show elementary OS); listings have none until Orbylis ones exist.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -z -i -e 's|\\n *<screenshots>.*</screenshots>||' {} +\n",
+    'panel-nightlight': "# Orbylis Desktop: no stock screenshots (they show elementary OS); listings have none until Orbylis ones exist.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -z -i -e 's|\\n *<screenshots>.*</screenshots>||' {} +\n",
+    'panel-notifications': "# Orbylis Desktop: no stock screenshots (they show elementary OS); listings have none until Orbylis ones exist.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -z -i -e 's|\\n *<screenshots>.*</screenshots>||' {} +\n",
+    'panel-power': "# Orbylis Desktop: no stock screenshots (they show elementary OS); listings have none until Orbylis ones exist.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -z -i -e 's|\\n *<screenshots>.*</screenshots>||' {} +\n",
+    'panel-sound': "# Orbylis Desktop: no stock screenshots (they show elementary OS); listings have none until Orbylis ones exist.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -z -i -e 's|\\n *<screenshots>.*</screenshots>||' {} +\n",
+    'pantheon-agent-polkit': "# Orbylis Desktop: no stock screenshots (they show elementary OS); listings have none until Orbylis ones exist.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -z -i -e 's|\\n *<screenshots>.*</screenshots>||' {} +\n",
+    'quick-settings': "# Orbylis Desktop: no stock screenshots (they show elementary OS); listings have none until Orbylis ones exist.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -z -i -e 's|\\n *<screenshots>.*</screenshots>||' {} +\n",
+    'settings-bluetooth': "# Orbylis Desktop: no stock screenshots (they show elementary OS); listings have none until Orbylis ones exist.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -z -i -e 's|\\n *<screenshots>.*</screenshots>||' {} +\n",
+    'settings-datetime': "# Orbylis Desktop: no stock screenshots (they show elementary OS); listings have none until Orbylis ones exist.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -z -i -e 's|\\n *<screenshots>.*</screenshots>||' {} +\n",
+    'settings-display': "# Orbylis Desktop: no stock screenshots (they show elementary OS); listings have none until Orbylis ones exist.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -z -i -e 's|\\n *<screenshots>.*</screenshots>||' {} +\n",
+    'settings-locale': "# Orbylis Desktop: no stock screenshots (they show elementary OS); listings have none until Orbylis ones exist.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -z -i -e 's|\\n *<screenshots>.*</screenshots>||' {} +\n",
+    'settings-network': "# Orbylis Desktop: no stock screenshots (they show elementary OS); listings have none until Orbylis ones exist.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -z -i -e 's|\\n *<screenshots>.*</screenshots>||' {} +\n",
+    'settings-screentime-limits': "# Orbylis Desktop: no stock screenshots (they show elementary OS); listings have none until Orbylis ones exist.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -z -i -e 's|\\n *<screenshots>.*</screenshots>||' {} +\n",
+    'settings-security-privacy': "# Orbylis Desktop: no stock screenshots (they show elementary OS); listings have none until Orbylis ones exist.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -z -i -e 's|\\n *<screenshots>.*</screenshots>||' {} +\n",
+    'settings-sound': "# Orbylis Desktop: no stock screenshots (they show elementary OS); listings have none until Orbylis ones exist.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -z -i -e 's|\\n *<screenshots>.*</screenshots>||' {} +\n",
+    'settings-useraccounts': "# Orbylis Desktop: no stock screenshots (they show elementary OS); listings have none until Orbylis ones exist.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -z -i -e 's|\\n *<screenshots>.*</screenshots>||' {} +\n",
+    'terminal': "# Orbylis Desktop: keep only the Orbylis screenshots; drop the ones that still show elementary OS or an empty/headless state.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -z -i \\\n    -e 's|\\n *<screenshot[^>]*>\\n\\( *<caption>[^<]*</caption>\\n\\)\\? *<image>[^<]*screenshot-high-contrast.png</image>\\n *</screenshot>||' \\\n    -e 's|\\n *<screenshot[^>]*>\\n\\( *<caption>[^<]*</caption>\\n\\)\\? *<image>[^<]*screenshot-paste-protection.png</image>\\n *</screenshot>||' \\\n    -e 's|\\n *<screenshot[^>]*>\\n\\( *<caption>[^<]*</caption>\\n\\)\\? *<image>[^<]*screenshot-custom-style.png</image>\\n *</screenshot>||' {} +\n",
+    'wingpanel': "# Orbylis Desktop: no stock screenshots (they show elementary OS); listings have none until Orbylis ones exist.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -z -i -e 's|\\n *<screenshots>.*</screenshots>||' {} +\n",
+    'settings-keyboard': "# Orbylis Desktop: keep only the Orbylis screenshots; drop the ones that still show elementary OS or an empty/headless state.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -z -i \\\n    -e 's|\\n *<screenshot[^>]*>\\n *<image>[^<]*screenshot-input-method.png</image>\\n *</screenshot>||' \\\n    -e 's|\\n *<screenshot[^>]*>\\n *<image>[^<]*screenshot-behavior.png</image>\\n *</screenshot>||' {} +\n",
+    'settings-applications': '# Orbylis Desktop: keep only the Orbylis screenshots; drop the ones that still show elementary OS or an empty/headless state.\nfind %{buildroot} \\( -name \'*.metainfo.xml\' -o -name \'*.appdata.xml\' \\) -exec sed -z -i \\\n    -e \'s|\\n *<screenshot[^>]*>\\n *<image>[^<]*screenshot-permissions.png</image>\\n *</screenshot>||\' \\\n    -e \'s|\\n *<screenshot[^>]*>\\n *<image>[^<]*screenshot-startup.png</image>\\n *</screenshot>||\' \\\n    -e \'s|<screenshot>\\(\\n *<image>[^<]*screenshot-defaults.png</image>\\)|<screenshot type="default">\\1|\' {} +\n',
+    'settings-system': "# Orbylis Desktop: no stock screenshots (they show elementary OS); listings have none until Orbylis ones exist.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -z -i -e 's|\\n *<screenshots>.*</screenshots>||' {} +\n",
 })
-SHOT = "# Oculus Desktop: no stock screenshots (they show elementary OS); listings have none until Oculus ones exist.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -z -i -e 's|\\n *<screenshots>.*</screenshots>||' {} +\n"
+SHOT = "# Orbylis Desktop: no stock screenshots (they show elementary OS); listings have none until Orbylis ones exist.\nfind %{buildroot} \\( -name '*.metainfo.xml' -o -name '*.appdata.xml' \\) -exec sed -z -i -e 's|\\n *<screenshots>.*</screenshots>||' {} +\n"
 for _n in ("contractor", "feedback", "shortcut-overlay", "monitor", "sideload", "settings-notifications", "settings-onlineaccounts", "settings-printers", "settings-sharing", "settings-wacom"):
     POST_INSTALL[_n] = SHOT
 # Hand maintained specs with explicit %files: never regenerated.
-EXPLICIT = {"installer", "initial-setup", "monitor", "settings-gamepad", "settings-vr"}  # settings-gamepad, settings-vr: Oculus' own plugs, no upstream; monitor: bundles the livechart-2 subproject (Source1)
+EXPLICIT = {"installer", "initial-setup", "monitor", "settings-gamepad", "settings-vr"}  # settings-gamepad, settings-vr: Orbylis' own plugs, no upstream; monitor: bundles the livechart-2 subproject (Source1)
 IN_REPO = {"granite", "granite6", "granite7", "devices", "stylesheet", "marble", "pantheon-wayland", "icons", "sound-theme", "wallpapers", "afterimage", "settings", "settings-daemon", "session-settings", "pantheon-agent-polkit", "portals", "notifications", "dock", "greeter", "default-settings", "online-accounts", "monitor", "contractor", "shortcut-overlay", "installer", "initial-setup", "tailscale", "activity", "link", "family", "pairing", "app-services", "lighting", "fontsd", "audio-network", "models", "agent", "debuginfod", "home-migrate", "panel-agents", "panel-bluetooth", "panel-datetime", "panel-dictation", "panel-keyboard", "panel-models", "panel-network", "panel-nightlight", "panel-sni", "settings-applications", "settings-bluetooth", "settings-datetime", "settings-disks", "settings-display", "settings-gamepad", "settings-keyboard", "settings-locale", "settings-mouse-touchpad", "settings-network", "settings-notifications", "settings-onlineaccounts", "settings-power", "settings-printers", "settings-screentime-limits", "settings-security-privacy", "settings-sharing", "settings-vr", "settings-wacom", "keyring", "gala", "quick-settings", "onboarding", "feedback", "bluetooth-daemon", "appcenter", "sideload", "wingpanel", "files", "android", "applications-menu", "panel-notifications", "panel-omarchy", "panel-sound", "settings-desktop", "settings-sound", "settings-useraccounts", "settings-ai", "settings-pairing", "settings-system", "terminal"}  # their specs live in the component repository
 SKIP = {"valac"}  # also skips *-windows-* deps
 for line in (root / "components.tsv").read_text().split("\n"):
@@ -125,7 +125,7 @@ for line in (root / "components.tsv").read_text().split("\n"):
     deps = sorted(d for d in deps if d not in SKIP and not re.search(r'mutter.*-(1[0-9]|50)$', d) and 'windows' not in d and d not in EXCLUDE.get(name, []))
     brs = "\n".join([f"BuildRequires:  pkgconfig({d})" for d in deps] + [f"BuildRequires:  {e}" for e in EXTRA.get(name, [])])
     base = "\n".join(f"BuildRequires:  {b}" for b in BASE)
-    pkg = f"oculus-{name}"
+    pkg = f"orbylis-{name}"
     opts = MESON_OPTS.get(name, "")
     rt = "\n".join((f"Recommends:     {r[1:]}" if r.startswith("?") else f"Requires:       {r}") for r in RUNTIME.get(name, []))
     post = POST_INSTALL.get(name, "")
@@ -145,10 +145,10 @@ for line in (root / "components.tsv").read_text().split("\n"):
 {nodebug}Name:           {pkg}
 Version:        {ver}
 Release:        1%{{?dist}}
-Summary:        Oculus Desktop {name}
+Summary:        Orbylis Desktop {name}
 License:        GPL-3.0-or-later
-URL:            https://github.com/oculus-desktop/oculus-{repo}
-Source0:        %{{url}}/archive/refs/tags/{tag}.tar.gz#/oculus-{repo}-{tag}.tar.gz
+URL:            https://github.com/orbylis/orbylis-{repo}
+Source0:        %{{url}}/archive/refs/tags/{tag}.tar.gz#/orbylis-{repo}-{tag}.tar.gz
 
 {base}
 {brs}
@@ -156,10 +156,10 @@ Source0:        %{{url}}/archive/refs/tags/{tag}.tar.gz#/oculus-{repo}-{tag}.tar
 
 %description
 {name} originated at elementary OS (https://github.com/elementary/{repo}).
-It has been heavily modified and is now maintained by Oculus Desktop.
+It has been heavily modified and is now maintained by Orbylis Desktop.
 {devel_decl}
 %prep
-%autosetup -n oculus-{repo}-{tag}
+%autosetup -n orbylis-{repo}-{tag}
 
 %build
 %meson {opts}
@@ -167,7 +167,7 @@ It has been heavily modified and is now maintained by Oculus Desktop.
 
 %install
 %meson_install
-# Oculus Desktop: our repositories carry the Oculus AppStream metadata themselves (developer, links, credit to elementary, Inc.).
+# Orbylis Desktop: our repositories carry the Orbylis AppStream metadata themselves (developer, links, credit to elementary, Inc.).
 {post}# Ship the upstream license text(s) with the package so upstream copyright and licensing stay visible.
 for f in COPYING* LICENSE* COPYRIGHT*; do
     if [ -f "$f" ]; then install -Dpm0644 "$f" "%{{buildroot}}%{{_licensedir}}/%{{name}}/$f"; fi
@@ -178,7 +178,7 @@ find %{{buildroot}} -type f -o -type l | sed -e 's|^%{{buildroot}}||' -e 's|^\\(
 %files -f %{{name}}{'-main' if name in DEVEL else ''}.files
 {devel_pkg}
 %changelog
-* Thu Dec 03 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - {ver}-1
+* Thu Dec 03 2026 Orbylis Desktop <noreply@orbylis-desktop.invalid> - {ver}-1
 - Initial package from tag {ver}
 """)
 print("ok")

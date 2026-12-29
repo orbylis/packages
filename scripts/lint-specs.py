@@ -23,7 +23,7 @@ for path in sys.argv[1:]:
     if re.search(r"^%global upstream_name|^# Skeleton generated", body, re.M):
         bad("generator leftovers")
     for s in re.findall(r"^Summary:\s*(.*)$", body, re.M):
-        if re.fullmatch(r"Oculus Desktop [\w.+-]+", s) or s.endswith(".") or len(s) > 80:
+        if re.fullmatch(r"Orbylis Desktop [\w.+-]+", s) or s.endswith(".") or len(s) > 80:
             bad(f"poor Summary: {s}")
     for blk in re.findall(r"^%description[^\n]*\n(.*?)(?=^%|\Z)", body, re.M | re.S):
         if any(len(l) > 80 for l in blk.split("\n")):

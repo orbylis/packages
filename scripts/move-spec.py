@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Move a component's spec from specs/oculus-<name>/ into its repository.
+"""Move a component's spec from specs/orbylis-<name>/ into its repository.
 
   scripts/move-spec.py <name> <clone of the component repository> <directory of its built RPMs>
 
-Writes oculus-<name>.spec, changelog and .github/release in the clone, and makes in the source the edits the old spec
+Writes orbylis-<name>.spec, changelog and .github/release in the clone, and makes in the source the edits the old spec
 made to installed metadata. A generated file list is replaced by an explicit one read from the built RPMs. What still
 needs a person is printed (Summary, description, License, %check). Nothing is committed."""
 import glob, os, re, subprocess, sys
@@ -13,7 +13,7 @@ def run(*a, **k):
 
 name, clone, rpms = sys.argv[1], os.path.abspath(sys.argv[2]), os.path.abspath(sys.argv[3])
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-pkg = "oculus-" + name
+pkg = "orbylis-" + name
 spec = open(f"{root}/specs/{pkg}/{pkg}.spec").read()
 body, _, log = spec.partition("\n%changelog\n")
 row = next(l.split("\t") for l in open(f"{root}/components.tsv").read().split("\n") if l.split("\t")[0] == name)
@@ -44,7 +44,7 @@ body = re.sub(r"^Source0:.*$", "# This spec lives in the source repository; the 
               "Source0:        %{name}-%{version}.tar.gz", body, flags=re.M)
 body = re.sub(r"^%autosetup -n \S+", "%autosetup", body, flags=re.M)
 # comments about edits that now live in the source
-body = re.sub(r"^# (Oculus Desktop: (AppStream metadata|our repositories|these descriptions|no stock|keep only|all three)"
+body = re.sub(r"^# (Orbylis Desktop: (AppStream metadata|our repositories|these descriptions|no stock|keep only|all three)"
               r"|developer is the|dropped, homepage|Screenshots are served).*\n", "", body, flags=re.M)
 body = re.sub(r"^RAW=\$\(echo.*\n", "", body, flags=re.M)
 
@@ -135,7 +135,7 @@ have = open(rel).read() if os.path.exists(rel) else ""
 if not re.search(r"^rpm$", have, re.M):
     open(rel, "w").write(have + "rpm\n")
 
-if re.search(r"^Summary:\s*Oculus Desktop [\w.-]+$", body, re.M):
+if re.search(r"^Summary:\s*Orbylis Desktop [\w.-]+$", body, re.M):
     todo.append("Summary and %description")
 if re.search(r"originated at elementary", body):
     todo.append("%description")

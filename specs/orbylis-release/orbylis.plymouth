@@ -1,0 +1,64 @@
+[Plymouth Theme]
+Name=Orbylis
+Description=Orbylis Desktop boot splash: the maker's logo, with the Orbylis mark spinning below it.
+ModuleName=two-step
+
+[two-step]
+Font=Inter 12
+TitleFont=Inter Light 30
+ImageDir=/usr/share/plymouth/themes/orbylis
+DialogHorizontalAlignment=.5
+DialogVerticalAlignment=.75
+TitleHorizontalAlignment=.5
+# Above the middle, so the update screens' title clears their progress bar
+TitleVerticalAlignment=.38
+HorizontalAlignment=.5
+# Below the maker's logo, which the firmware and the boot screens draw around the upper middle
+VerticalAlignment=.75
+WatermarkHorizontalAlignment=.5
+WatermarkVerticalAlignment=.95
+# A password prompt goes below the maker's logo, which stays
+DialogClearsFirmwareBackground=false
+Transition=none
+TransitionDuration=0.0
+# Black, like the firmware's own screen, so nothing changes around the maker's logo
+BackgroundStartColor=0x000000
+BackgroundEndColor=0x000000
+ProgressBarBackgroundColor=0x1E1B4B
+ProgressBarForegroundColor=0x8B5CF6
+MessageBelowAnimation=true
+
+[boot-up]
+UseEndAnimation=false
+UseFirmwareBackground=true
+
+[shutdown]
+UseEndAnimation=false
+UseFirmwareBackground=true
+
+[reboot]
+UseEndAnimation=false
+UseFirmwareBackground=true
+
+[updates]
+# orbylis-app-sync says what it is downloading and installing
+SuppressMessages=false
+# The percentage would cover the message: orbylis-app-sync writes it in its line
+ProgressBarShowPercentComplete=false
+UseProgressBar=true
+Title=Installing Updates...
+SubTitle=Do not turn off your computer
+
+[system-upgrade]
+SuppressMessages=true
+ProgressBarShowPercentComplete=true
+UseProgressBar=true
+Title=Upgrading System...
+SubTitle=Do not turn off your computer
+
+[firmware-upgrade]
+SuppressMessages=true
+ProgressBarShowPercentComplete=true
+UseProgressBar=true
+Title=Upgrading Firmware...
+SubTitle=Do not turn off your computer

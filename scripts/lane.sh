@@ -16,7 +16,7 @@
 set -euo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
 W=${LANE_DIR:-$here/lane}
-container=oculus-lane-$(printf %s "$W" | sha256sum | cut -c1-12)   # one per lane directory
+container=orbylis-lane-$(printf %s "$W" | sha256sum | cut -c1-12)   # one per lane directory
 
 stop_container() { podman rm -f -t 0 "$container" >/dev/null 2>&1 || true; }
 
@@ -50,7 +50,7 @@ seed)
         # source package -> component, cached with the specs hash like local-build.sh does
         mapkey=$(cat /pk/specs/*/*.spec | sha256sum | cut -d" " -f1)
         if [ "$(head -1 /out/.compmap 2>/dev/null)" != "$mapkey" ]; then
-            for s in /pk/specs/*/*.spec; do d=${s%/*}; echo "$(rpmspec -q --srpm --qf "%{name}" "$s" 2>/dev/null) ${d##*/oculus-}"; done > /tmp/map
+            for s in /pk/specs/*/*.spec; do d=${s%/*}; echo "$(rpmspec -q --srpm --qf "%{name}" "$s" 2>/dev/null) ${d##*/orbylis-}"; done > /tmp/map
             { echo "$mapkey"; cat /tmp/map; } > /out/.compmap
         fi
         while read -r k v; do [ -z "$v" ] || comp[$k]=$v; done < <(tail -n +2 /out/.compmap)

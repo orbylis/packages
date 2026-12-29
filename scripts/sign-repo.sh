@@ -28,11 +28,11 @@ createrepo_c --quiet /repo
 gpg --batch --yes --pinentry-mode loopback --passphrase-file /tmp/passphrase --detach-sign --armor -u "$fpr" /repo/repodata/repomd.xml
 
 # Check: every RPM verifies against the committed public key, and an unsigned one would be reported
-rpm --import /signing/RPM-GPG-KEY-oculus-desktop
+rpm --import /signing/RPM-GPG-KEY-orbylis-desktop
 bad=$(find /repo -name "*.rpm" -print0 | xargs -0 rpm -K 2>&1 | grep -v "digests signatures OK" || true)
 if [ -n "$bad" ]; then echo "sign-repo: RPMs that do not verify:"; echo "$bad"; exit 1
 fi
-gpg --batch --no-default-keyring --keyring /tmp/pub.kbx --import /signing/RPM-GPG-KEY-oculus-desktop 2>/dev/null
+gpg --batch --no-default-keyring --keyring /tmp/pub.kbx --import /signing/RPM-GPG-KEY-orbylis-desktop 2>/dev/null
 gpg --batch --no-default-keyring --keyring /tmp/pub.kbx --verify /repo/repodata/repomd.xml.asc /repo/repodata/repomd.xml
 echo "sign-repo: $(find /repo -name "*.rpm" | wc -l) RPMs and the repodata are signed and verify"
 shred -u /tmp/passphrase

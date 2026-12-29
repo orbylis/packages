@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
-"""Rename elementary app identifiers to com.oculusdesktop.* in an Oculus component repository (or check that none are left).
+"""Rename elementary app identifiers to org.orbylis.* in an Orbylis component repository (or check that none are left).
 
 usage: rename-ids.py [--check] [--no-git] REPO_DIR...
 
 Renamed (app-facing identity): application / AppStream / desktop-file / icon / binary / D-Bus / polkit / portal names,
-and the gresource and D-Bus object paths derived from them (/io/elementary/<app> -> /com/oculusdesktop/<app>),
-for the families in FAMILIES. io.elementary.appcenter becomes com.oculusdesktop.software.
+and the gresource and D-Bus object paths derived from them (/io/elementary/<app> -> /org/orbylis/<app>),
+for the families in FAMILIES. io.elementary.appcenter becomes org.orbylis.software.
 
 Never renamed, because they are shared contracts with upstream Granite, GLib and third-party software:
   * GSettings schema ids, enum ids and their dconf paths (see masked contexts below, and *.gschema.xml* /
     *.override files, which are skipped entirely),
-  * io.elementary.desktop.*, io.elementary.stylesheet*, io.elementary.granite*, io.elementary.pantheon.* and the other
+  * io.elementary.desktop.*, io.elementary.stylesheet*, org.orbylis.granite*, io.elementary.pantheon.* and the other
     names that are not in FAMILIES,
   * Wayland protocol names (io_elementary_pantheon_*), org.pantheon.* names.
 
-Several schema ids equal an app id (io.elementary.dock, .greeter, .notifications, .onboarding, .settings, .sideload ...).
+Several schema ids equal an app id (org.orbylis.dock, .greeter, .notifications, .onboarding, .settings, .sideload ...).
 Those are protected by masking the schema-use contexts before the rename: Settings (...), with_path (...),
 lookup (...), SCHEMA constants, and every line that mentions gsettings or dconf.
 
@@ -29,7 +29,7 @@ FAMILIES = [
     "settings-daemon", "settings", "appcenter", "files-pkexec", "files", "terminal", "monitor", "onboarding",
     "feedback", "sideload", "shortcut-overlay", "greeter-session-manager", "greeter", "dock", "wingpanel", "panel",
     "notifications", "gala", "portals", "quick-settings", "installer", "initial-setup",
-    # curated apps that Oculus rebuilds as Flatpaks under com.oculusdesktop.* (flatpak-remote)
+    # curated apps that Orbylis rebuilds as Flatpaks under org.orbylis.* (flatpak-remote)
     "calculator", "calendar", "camera", "capnet-assist", "code", "mail", "maps", "music", "photos-viewer", "photos",
     "screenshot", "tasks", "videos",
 ]
@@ -88,7 +88,7 @@ def _path_repl(m):
     fam = m.group(1)
     underscore = "_" in fam
     new = new_family(fam.replace("_", "-"))
-    return "/com/oculusdesktop/" + (new.replace("-", "_") if underscore else new)
+    return "/org/orbylis/" + (new.replace("-", "_") if underscore else new)
 
 
 def schema_ids_of(texts):
@@ -122,13 +122,13 @@ def restore_derived_schema_ids(text, project, schema_ids):
 
 
 def protected_schema_re(schema_ids):
-    """Schema ids that carry an app suffix (io.elementary.code.settings). The bare ids that equal an app id stay with
+    """Schema ids that carry an app suffix (org.orbylis.code.settings). The bare ids that equal an app id stay with
     the masked contexts, because the same string is also the application id."""
     keep = sorted((i for i in schema_ids if i.count(".") >= 3 or (i.count(".") == 2 and not FAMILY_RE.fullmatch(i))),
                   key=len, reverse=True)
     if not keep:
         return None
-    # not when the id is the start of a file name (io.elementary.code.plugins.spell.gschema.xml): files follow the app
+    # not when the id is the start of a file name (org.orbylis.code.plugins.spell.gschema.xml): files follow the app
     return re.compile(r"(?<![A-Za-z0-9_.-])(" + "|".join(re.escape(i) for i in keep)
                       + r")(?![A-Za-z0-9_-]|(?:\.[A-Za-z0-9_-]+)*\.(?:gschema|gresource|override|desktop|metainfo|appdata|service|svg|png|xml|in|css|ui)\b)")
 
@@ -151,10 +151,10 @@ def rename_text(text, protect=None):
         line = PROTECTED_RE.sub(mask, line)
         if protect is not None:
             line = protect.sub(mask, line)
-        line = DBUS_APPCENTER_RE.sub("com.oculusdesktop.Software", line)
-        line = FAMILY_RE.sub(lambda m: "com.oculusdesktop." + new_family(m.group(1)), line)
+        line = DBUS_APPCENTER_RE.sub("org.orbylis.Software", line)
+        line = FAMILY_RE.sub(lambda m: "org.orbylis." + new_family(m.group(1)), line)
         line = PATH_RE.sub(_path_repl, line)
-        line = PORTAL_RE.sub("org.freedesktop.impl.portal.desktop.oculus.", line)
+        line = PORTAL_RE.sub("org.freedesktop.impl.portal.desktop.orbylis.", line)
         out_lines.append(line)
     text = "\n".join(out_lines)
     return re.sub(r"\x00K(\d+)\x00", lambda m: keep[int(m.group(1))], text)
@@ -164,9 +164,9 @@ def rename_basename(name):
     # schema files keep their schema ids inside but follow the app in their file names (meson refers to them by name)
     if re.search(r"(\.override(\.in)*$|^LICENSE|^COPYING|^COPYRIGHT)", name):
         return name
-    new = BASENAME_RE.sub(lambda m: "com.oculusdesktop." + new_family(m.group(1)), name)
-    new = PORTAL_RE.sub("org.freedesktop.impl.portal.desktop.oculus.", new)
-    return DBUS_APPCENTER_RE.sub("com.oculusdesktop.Software", new)
+    new = BASENAME_RE.sub(lambda m: "org.orbylis." + new_family(m.group(1)), name)
+    new = PORTAL_RE.sub("org.freedesktop.impl.portal.desktop.orbylis.", new)
+    return DBUS_APPCENTER_RE.sub("org.orbylis.Software", new)
 
 
 def tracked_files(repo, use_git):
@@ -209,8 +209,8 @@ def process(repo, check, use_git):
             continue
         if "<schemalist" in text or re.search(r"\.override(\.in)*$", base):
             # schema ids stay; only the desktop-file ids in default values (launcher lists, associations) follow the apps
-            new = DESKTOP_ID_RE.sub(lambda m: "com.oculusdesktop." + new_family(m.group(1)), text)
-            new = GETTEXT_DOMAIN_RE.sub(lambda m: 'gettext-domain="com.oculusdesktop.' + new_family(m.group(1)) + '"', new)
+            new = DESKTOP_ID_RE.sub(lambda m: "org.orbylis." + new_family(m.group(1)), text)
+            new = GETTEXT_DOMAIN_RE.sub(lambda m: 'gettext-domain="org.orbylis.' + new_family(m.group(1)) + '"', new)
             if new != text:
                 changed_files.append(rel)
                 if not check:

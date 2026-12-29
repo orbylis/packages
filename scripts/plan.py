@@ -35,11 +35,11 @@ SKIP_EXTRAS = {"UPSTREAM", "REBUILD", "FETCH", "RAWHIDE", "FEDORA", "BUILDREPO",
                "FEDORA-FILES", "spec-overlay.diff"}
 
 def spec_hash(n):
-    d = os.path.join(root, "specs", "oculus-" + n)
+    d = os.path.join(root, "specs", "orbylis-" + n)
     if os.path.exists(d + "/LOCAL") or os.path.exists(d + "/NEGATIVO17"):   # sources are vendored in the directory: all of it counts
         files = sorted(os.path.join(a, f) for a, _, fs in os.walk(d) for f in fs)
         return sha(b"".join(rd(f) for f in files))
-    parts = [rd(os.path.join(d, "oculus-%s.spec" % n))] if os.path.exists(os.path.join(d, "oculus-%s.spec" % n)) else []
+    parts = [rd(os.path.join(d, "orbylis-%s.spec" % n))] if os.path.exists(os.path.join(d, "orbylis-%s.spec" % n)) else []
     parts += [rd(p) for p in sorted(glob.glob(d + "/*.patch"))]
     parts.append(rows.get(n, "").encode())
     if os.path.exists(d + "/HASHEXTRAS"):   # unit files and helper scripts next to the spec count too

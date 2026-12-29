@@ -8,9 +8,9 @@ class FollowedEdits(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.mkdtemp()
         self.git("init", "-q", "-b", "main")
-        os.makedirs(f"{self.dir}/specs/oculus-foo")
+        os.makedirs(f"{self.dir}/specs/orbylis-foo")
         self.write("FEDORA", "package=foo\n")
-        self.write("oculus-foo.spec", SPEC)
+        self.write("orbylis-foo.spec", SPEC)
         self.commit("import", "someone")
 
     def git(self, *args, author=None):
@@ -19,7 +19,7 @@ class FollowedEdits(unittest.TestCase):
         return subprocess.run(["git", "-C", self.dir, *args], check=True, capture_output=True, text=True, env=env).stdout
 
     def write(self, name, text):
-        with open(f"{self.dir}/specs/oculus-foo/{name}", "w") as f:
+        with open(f"{self.dir}/specs/orbylis-foo/{name}", "w") as f:
             f.write(text)
 
     def commit(self, message, author):
@@ -33,26 +33,26 @@ class FollowedEdits(unittest.TestCase):
         self.assertEqual(self.report(), "")
 
     def test_release_and_changelog_edits_are_fine(self):
-        self.write("oculus-foo.spec", SPEC.replace("Release: 1", "Release: 2").replace("- first", "- first\n- second"))
+        self.write("orbylis-foo.spec", SPEC.replace("Release: 1", "Release: 2").replace("- first", "- first\n- second"))
         self.commit("release", "me")
         self.assertEqual(self.report(), "")
 
     def test_a_hand_edit_is_found(self):
-        self.write("oculus-foo.spec", SPEC.replace("BuildRequires: gcc", "BuildRequires: gcc\nBuildRequires: extra"))
+        self.write("orbylis-foo.spec", SPEC.replace("BuildRequires: gcc", "BuildRequires: gcc\nBuildRequires: extra"))
         self.commit("add a build requirement", "me")
         self.assertIn("foo\t", self.report())
 
     def test_an_edit_with_an_overlay_is_fine(self):
-        self.write("oculus-foo.spec", SPEC.replace("BuildRequires: gcc", "BuildRequires: gcc\nBuildRequires: extra"))
+        self.write("orbylis-foo.spec", SPEC.replace("BuildRequires: gcc", "BuildRequires: gcc\nBuildRequires: extra"))
         self.write("spec-overlay.diff", "--- a/spec\n+++ b/spec\n")
         self.commit("add a build requirement, kept by the overlay", "me")
         self.assertEqual(self.report(), "")
 
     def test_the_bots_follow_closes_the_question(self):
-        self.write("oculus-foo.spec", SPEC.replace("BuildRequires: gcc", "BuildRequires: gcc\nBuildRequires: extra"))
+        self.write("orbylis-foo.spec", SPEC.replace("BuildRequires: gcc", "BuildRequires: gcc\nBuildRequires: extra"))
         self.commit("add a build requirement", "me")
-        self.write("oculus-foo.spec", SPEC.replace("1.0", "1.1"))
-        self.commit("feat(foo): follow fedora release 1.1", "oculus-desktop-dispatch[bot]")
+        self.write("orbylis-foo.spec", SPEC.replace("1.0", "1.1"))
+        self.commit("feat(foo): follow fedora release 1.1", "orbylis-desktop-dispatch[bot]")
         self.assertEqual(self.report(), "")
 
 

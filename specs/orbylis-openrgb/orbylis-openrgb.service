@@ -1,0 +1,42 @@
+# The SDK server behind Orbylis Lighting. It is not upstream's unit, which runs as root and listens on TCP: this one
+# runs as its own user and only orbylis-lightingd (in the orbylis-rgb group) can open its socket.
+[Unit]
+Description=OpenRGB device server for Orbylis Lighting
+After=systemd-modules-load.service systemd-udev-settle.service
+Wants=systemd-udev-settle.service
+
+[Service]
+User=orbylis-rgb
+Group=orbylis-rgb
+ExecStart=/usr/bin/openrgb --server --server-host unix:/run/orbylis-rgb/openrgb.sock --noautoconnect --config /var/lib/orbylis-rgb
+Environment=HOME=/var/lib/orbylis-rgb
+RuntimeDirectory=orbylis-rgb
+RuntimeDirectoryMode=0750
+StateDirectory=orbylis-rgb
+StateDirectoryMode=0700
+WorkingDirectory=/var/lib/orbylis-rgb
+UMask=0007
+Restart=on-failure
+RestartSec=5
+
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectControlGroups=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+# AF_NETLINK: udev's device events. No IP sockets at all.
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+# Lighting hardware only: HID, SMBus/I2C and USB devices (udev rules decide which of them this user may open).
+DevicePolicy=closed
+DeviceAllow=char-hidraw rw
+DeviceAllow=char-i2c rw
+DeviceAllow=char-usb_device rw

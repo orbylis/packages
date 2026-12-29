@@ -1,6 +1,6 @@
 name: Follow upstream releases
 
-# Packages with a specs/oculus-<name>/UPSTREAM file follow that project's releases by themselves, and packages with a
+# Packages with a specs/orbylis-<name>/UPSTREAM file follow that project's releases by themselves, and packages with a
 # RAWHIDE file follow Fedora Rawhide's source package, and packages with a FEDORA file follow the Fedora we ship. A new release is built
 # first and committed only when it builds, so a release that doesn't can't hold up other packages.
 on:
@@ -29,17 +29,17 @@ jobs:
 
       - name: Update, build and commit each package
         run: |
-          git config user.name "oculus-desktop-dispatch[bot]"
-          git config user.email "noreply@oculusdesktop.com"
+          git config user.name "orbylis-desktop-dispatch[bot]"
+          git config user.email "noreply@orbylis.org"
           changed=0 failed=0
           issue() { # title body
             gh issue list --state all --search "\"$1\" in:title" --json title --jq '.[].title' | grep -qxF "$1" \
               || gh issue create --title "$1" --body "$2 Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           }
           publish() { # name what: build the changed spec and commit it only if it builds
-            local name=$1 dir=specs/oculus-$1 version
+            local name=$1 dir=specs/orbylis-$1 version
             [ -n "$(git status --porcelain -- "$dir")" ] || return 0
-            version=$(sed -n 's/^Version:[[:space:]]*//p' "$dir/oculus-$name.spec")
+            version=$(sed -n 's/^Version:[[:space:]]*//p' "$dir/orbylis-$name.spec")
             if ONLY="$name" scripts/local-build.sh "$RUNNER_TEMP/$name" | tee build.log && grep -q "^OK   $name" build.log; then
               git add -A -- "$dir"
               git commit -m "feat($name): follow $2 release $version" -- "$dir"
@@ -56,45 +56,45 @@ jobs:
           git fetch --quiet --unshallow 2>/dev/null || true
           while IFS=$'\t' read -r name sha subject; do
             [ -n "$name" ] || continue
-            issue "$name: a hand edit of the spec is not in spec-overlay.diff" "Commit $sha ($subject) changed specs/oculus-$name/oculus-$name.spec after the last follow. The next follow replaces the spec and drops that edit. Put it in specs/oculus-$name/spec-overlay.diff (scripts/apply-spec-overlay.sh, README)."
+            issue "$name: a hand edit of the spec is not in spec-overlay.diff" "Commit $sha ($subject) changed specs/orbylis-$name/orbylis-$name.spec after the last follow. The next follow replaces the spec and drops that edit. Put it in specs/orbylis-$name/spec-overlay.diff (scripts/apply-spec-overlay.sh, README)."
           done < <(python3 scripts/check-followed-edits.py)
           for marker in specs/*/UPSTREAM; do
-            dir=$(dirname "$marker") name=${dir#specs/oculus-}
+            dir=$(dirname "$marker") name=${dir#specs/orbylis-}
             scripts/follow-upstream-release.sh "$name" || { failed=1; continue; }
             publish "$name" upstream
           done
           # Packages we take from Fedora Rawhide ahead of the Fedora we ship
           for marker in specs/*/RAWHIDE; do
-            dir=$(dirname "$marker") name=${dir#specs/oculus-} status=0
+            dir=$(dirname "$marker") name=${dir#specs/orbylis-} status=0
             scripts/follow-rawhide.sh "$name" || status=$?
             case $status in
               0) publish "$name" Rawhide ;;
-              3) issue "$name: Rawhide has moved past the accepted series" "Decide whether to add the new series to specs/oculus-$name/RAWHIDE." ;;
-              4) issue "$name: Fedora has caught up, drop our rebuild" "Remove specs/oculus-$name, its build-order.txt line and its use in os-image and flatpak-remote." ;;
+              3) issue "$name: Rawhide has moved past the accepted series" "Decide whether to add the new series to specs/orbylis-$name/RAWHIDE." ;;
+              4) issue "$name: Fedora has caught up, drop our rebuild" "Remove specs/orbylis-$name, its build-order.txt line and its use in os-image and flatpak-remote." ;;
               *) failed=1 ;;
             esac
           done
           # Patched rebuilds that stay on the Fedora we ship: its updates arrive by themselves, our patches are kept
           for marker in specs/*/FEDORA; do
-            dir=$(dirname "$marker") name=${dir#specs/oculus-}
+            dir=$(dirname "$marker") name=${dir#specs/orbylis-}
             scripts/follow-fedora.sh "$name" || { failed=1; continue; }
             publish "$name" Fedora
           done
           # Packages we rebuild from negativo17's GitHub specs (NVIDIA components Fedora does not ship), so that no build
           # depends on negativo17.org
           for marker in specs/*/NEGATIVO17; do
-            dir=$(dirname "$marker") name=${dir#specs/oculus-}
+            dir=$(dirname "$marker") name=${dir#specs/orbylis-}
             scripts/follow-negativo17.sh "$name" || { failed=1; continue; }
             publish "$name" negativo17
           done
           # Packages we build only because Fedora does not ship them yet (FEDORA-GAP): switch to Rawhide's when it arrives,
           # drop ours when the Fedora we ship has it
           for marker in specs/*/FEDORA-GAP; do
-            dir=$(dirname "$marker") name=${dir#specs/oculus-} status=0
+            dir=$(dirname "$marker") name=${dir#specs/orbylis-} status=0
             scripts/follow-fedora-gap.sh "$name" || status=$?
             case $status in
               0) publish "$name" Rawhide ;;
-              4) issue "$name: Fedora has caught up, drop our package" "Remove specs/oculus-$name and its build-order.txt line, so the Fedora package is used." ;;
+              4) issue "$name: Fedora has caught up, drop our package" "Remove specs/orbylis-$name and its build-order.txt line, so the Fedora package is used." ;;
               *) failed=1 ;;
             esac
           done

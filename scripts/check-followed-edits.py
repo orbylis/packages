@@ -6,11 +6,11 @@ replace the spec and lose that edit without a sound.
 Prints one line per package: <name> TAB <commit> TAB <subject>. Exits 0 either way (the workflow opens an issue per line, so a
 wrong guess cannot stop the follow). Needs the full git history.
 
-usage: check-followed-edits.py [repo-dir]   env: FOLLOW_BOT (author name of the bot, default oculus-desktop-dispatch[bot])
+usage: check-followed-edits.py [repo-dir]   env: FOLLOW_BOT (author name of the bot, default orbylis-desktop-dispatch[bot])
 """
 import os, re, subprocess, sys
 
-BOT = os.environ.get("FOLLOW_BOT", "oculus-desktop-dispatch[bot]")
+BOT = os.environ.get("FOLLOW_BOT", "orbylis-desktop-dispatch[bot]")
 MARKERS = ("FEDORA", "RAWHIDE", "NEGATIVO17")
 repo = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else ".")
 
@@ -64,7 +64,7 @@ def main():
             touched = git("log", "--format=%H", f"{sha}^..HEAD", "--", overlay).split() if os.path.exists(os.path.join(repo, overlay)) else []
             if touched:
                 break
-            print(f"{d.removeprefix('oculus-')}\t{sha[:9]}\t{subject}")
+            print(f"{d.removeprefix('orbylis-')}\t{sha[:9]}\t{subject}")
             found += 1
             break
     return 0

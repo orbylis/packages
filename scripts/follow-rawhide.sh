@@ -1,6 +1,6 @@
 #!/bin/bash
 # Usage: scripts/follow-rawhide.sh <name>
-# Moves specs/oculus-<name> (marked by a RAWHIDE file, see scripts/apply-source-rpm.sh) to Fedora Rawhide's current
+# Moves specs/orbylis-<name> (marked by a RAWHIDE file, see scripts/apply-source-rpm.sh) to Fedora Rawhide's current
 # source package, after checking its Fedora signature. Runs in containers (podman), so it works on any host.
 # Exit status: 0 updated or already current, 3 Rawhide has moved past the accepted series, 4 stable Fedora has caught
 # up so the package can be dropped, 1 anything else.
@@ -8,14 +8,14 @@ set -euo pipefail
 name=${1:?package name, e.g. glib2}
 [[ $name =~ ^[a-z0-9-]+$ ]] || { echo "refusing odd name: $name" >&2; exit 1; }
 here=$(cd "$(dirname "$0")/.." && pwd)
-dir=$here/specs/oculus-$name
+dir=$here/specs/orbylis-$name
 package=$(sed -n 's/^package=//p' "$dir/RAWHIDE")
 [[ $package =~ ^[A-Za-z0-9._+-]+$ ]] || { echo "refusing odd source package name: $package" >&2; exit 1; }
 FEDORA_VERSION=${FEDORA_VERSION:-45}
 
 # Once the Fedora we ship has this version, our rebuild is not needed (unless it carries our own patches)
-if [ -f "$dir/oculus-$name.spec" ] && ! compgen -G "$dir/oculus-*.patch" >/dev/null; then
-    ours=$(sed -n 's/^Version:[[:space:]]*//p' "$dir/oculus-$name.spec")
+if [ -f "$dir/orbylis-$name.spec" ] && ! compgen -G "$dir/orbylis-*.patch" >/dev/null; then
+    ours=$(sed -n 's/^Version:[[:space:]]*//p' "$dir/orbylis-$name.spec")
     [[ $ours =~ ^[A-Za-z0-9._~^+]+$ ]] || { echo "cannot read the version of $name" >&2; exit 1; }
     status=0
     podman run --rm --cgroups=disabled "quay.io/fedora/fedora:$FEDORA_VERSION" bash -c '

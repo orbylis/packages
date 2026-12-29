@@ -1,10 +1,10 @@
 #!/bin/bash
-# Publish the symbols of debug packages to ghcr.io/oculus-desktop/debuginfo/rpm (oculus-desktop/oculus-debuginfod).
-#   publish-symbols.sh <dir of RPMs> <oculus-debuginfod checkout>
-#   publish-symbols.sh --backfill <pantheon-repo image> <oculus-debuginfod checkout>    once, from an earlier repo image
+# Publish the symbols of debug packages to ghcr.io/orbylis/debuginfo/rpm (orbylis/orbylis-debuginfod).
+#   publish-symbols.sh <dir of RPMs> <orbylis-debuginfod checkout>
+#   publish-symbols.sh --backfill <pantheon-repo image> <orbylis-debuginfod checkout>    once, from an earlier repo image
 # SIGNING_KEY and SIGNING_PASSPHRASE: the package signing key. GHCR_USER and GHCR_TOKEN: the registry.
 set -euo pipefail
-repo=ghcr.io/oculus-desktop/debuginfo/rpm
+repo=ghcr.io/orbylis/debuginfo/rpm
 once=()
 if [ "${1:-}" = --backfill ]; then
     image=${2:?image} tool=$(cd "${3:?checkout}" && pwd)

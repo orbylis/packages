@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Publish the symbols of every repo image published before the debug packages left pantheon-repo.
 
-usage: backfill-symbols.py --tool <oculus-debuginfod checkout> --shard N [--image <registry/name>] [--repo <registry/name>]
-       backfill-symbols.py --tool <oculus-debuginfod checkout> --finish     once every shard has succeeded
+usage: backfill-symbols.py --tool <orbylis-debuginfod checkout> --shard N [--image <registry/name>] [--repo <registry/name>]
+       backfill-symbols.py --tool <orbylis-debuginfod checkout> --finish     once every shard has succeeded
 
 All of it takes longer than one CI job may run, so the tags are split: shard N takes the Nth run of --chunk tags,
 oldest first (new tags land at the end, so shards don't shift under each other), and the last shard takes the rest.
@@ -70,8 +70,8 @@ def select(rpms, seen):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--tool", required=True)
-    parser.add_argument("--image", default="ghcr.io/oculus-desktop/pantheon-repo")
-    parser.add_argument("--repo", default="ghcr.io/oculus-desktop/debuginfo/rpm")
+    parser.add_argument("--image", default="ghcr.io/orbylis/pantheon-repo")
+    parser.add_argument("--repo", default="ghcr.io/orbylis/debuginfo/rpm")
     parser.add_argument("--insecure", action="store_true", help="plain HTTP destination, for tests")
     what = parser.add_mutually_exclusive_group(required=True)
     what.add_argument("--shard", type=int, help="0 to --shards - 1")

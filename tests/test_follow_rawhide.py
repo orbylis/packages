@@ -34,7 +34,7 @@ class ApplySourceRpmTest(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.tmp = pathlib.Path(tmp.name)
-        self.dir = self.tmp / "specs" / "oculus-fakelib"
+        self.dir = self.tmp / "specs" / "orbylis-fakelib"
         self.dir.mkdir(parents=True)
         (self.dir / "RAWHIDE").write_text("package=fakelib\nseries=2.91 2.92\n")
         (self.dir / "REBUILD").write_text("")
@@ -59,25 +59,25 @@ class ApplySourceRpmTest(unittest.TestCase):
         )
 
     def spec(self):
-        return (self.dir / "oculus-fakelib.spec").read_text()
+        return (self.dir / "orbylis-fakelib.spec").read_text()
 
     def test_first_run_then_update_keeps_our_patches(self):
-        (self.dir / "oculus-fix.patch").write_text("patch\n")
+        (self.dir / "orbylis-fix.patch").write_text("patch\n")
         (self.dir / "build-test.patch").write_text("patch\n")
         self.assertEqual(self.apply(self.source_rpm("2.91.0")).returncode, 0)
         self.assertEqual(self.apply(self.source_rpm("2.91.1", "2")).returncode, 0)
         self.assertIn("Version:        2.91.1", self.spec())
-        self.assertIn("Release:        2.oculus1%{?dist}", self.spec())
-        self.assertIn("Patch:          oculus-fix.patch", self.spec())
+        self.assertIn("Release:        2.orbylis1%{?dist}", self.spec())
+        self.assertIn("Patch:          orbylis-fix.patch", self.spec())
         self.assertIn("Patch:          build-test.patch", self.spec())
         self.assertEqual((self.dir / "data.txt").read_text(), "2.91.1")
-        self.assertTrue((self.dir / "oculus-fix.patch").exists())
+        self.assertTrue((self.dir / "orbylis-fix.patch").exists())
         self.assertTrue((self.dir / "REBUILD").exists())
 
     def test_current_spec_with_tabs_still_updates(self):
         # Some Rawhide specs (intel-npu-driver) put a tab after "Version:"
         self.apply(self.source_rpm("2.91.0"))
-        spec = self.dir / "oculus-fakelib.spec"
+        spec = self.dir / "orbylis-fakelib.spec"
         text = self.spec().replace("Version:        ", "Version:\t").replace("Release:        ", "Release:\t")
         spec.write_text(text)
         result = self.apply(self.source_rpm("2.91.1"))
@@ -117,26 +117,26 @@ class ApplySourceRpmTest(unittest.TestCase):
         self.assertEqual((self.dir / "data.txt").read_text(), "2.91.1")
 
     def test_patch_the_overlay_already_lists_is_not_added_twice(self):
-        (self.dir / "oculus-fix.patch").write_text("patch\n")
-        ours = SPEC.replace("BuildArch:", "Patch:          oculus-fix.patch\nBuildArch:")
+        (self.dir / "orbylis-fix.patch").write_text("patch\n")
+        ours = SPEC.replace("BuildArch:", "Patch:          orbylis-fix.patch\nBuildArch:")
         (self.dir / "spec-overlay.diff").write_text("".join(difflib.unified_diff(
             SPEC.format(version="2.91.0", release="1").splitlines(True),
             ours.format(version="2.91.0", release="1").splitlines(True), "a/spec", "b/spec", n=1)))
         result = self.apply(self.source_rpm("2.91.0"))
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(self.spec().count("oculus-fix.patch"), 1)
+        self.assertEqual(self.spec().count("orbylis-fix.patch"), 1)
 
     def test_rebuild_raised_above_fedoras_version_still_follows(self):
         self.apply(self.source_rpm("2.91.0"))
-        spec = self.dir / "oculus-fakelib.spec"
+        spec = self.dir / "orbylis-fakelib.spec"
         spec.write_text(self.spec().replace("Version:        2.91.0", "Version:        2.91.5^really2.91.0"))
         result = self.apply(self.source_rpm("2.91.0", "2"))
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("Release:        2.oculus1%{?dist}", self.spec())
+        self.assertIn("Release:        2.orbylis1%{?dist}", self.spec())
 
     def test_version_written_with_a_macro_is_compared(self):
         self.apply(self.source_rpm("2.91.1"))
-        spec = self.dir / "oculus-fakelib.spec"
+        spec = self.dir / "orbylis-fakelib.spec"
         spec.write_text("%global real 2.91.1\n" + self.spec().replace("Version:        2.91.1", "Version:        %{real}"))
         before = self.spec()
         result = self.apply(self.source_rpm("2.91.0"))

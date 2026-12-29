@@ -13,10 +13,10 @@ bash "$here/scripts/fetch-specs.sh" "$here/.specs"
     mkdir /all; for d in /repos/*; do cp -al $d/*.rpm /all/ 2>/dev/null || cp $d/*.rpm /all/; done; createrepo_c /all >/dev/null
     printf "[all]\nname=all\nbaseurl=file:///all\nenabled=1\ngpgcheck=0\npriority=1\n" > /etc/yum.repos.d/all.repo
     declare -A comp
-    for s in /pk/specs/*/*.spec /pk/.specs/*/*.spec; do d=${s%/*}; comp[$(rpmspec -q --srpm --qf "%{name}" "$s" 2>/dev/null)]=${d##*/oculus-}; done
+    for s in /pk/specs/*/*.spec /pk/.specs/*/*.spec; do d=${s%/*}; comp[$(rpmspec -q --srpm --qf "%{name}" "$s" 2>/dev/null)]=${d##*/orbylis-}; done
     while read -r n; do
       [ -z "$n" ] && continue
-      spec=$(ls /pk/specs/oculus-$n/*.spec /pk/.specs/oculus-$n/*.spec 2>/dev/null | head -1)
+      spec=$(ls /pk/specs/orbylis-$n/*.spec /pk/.specs/orbylis-$n/*.spec 2>/dev/null | head -1)
       reqs=$(rpmspec -q --buildrequires "$spec" 2>/dev/null | paste -sd,)
       [ -n "$reqs" ] || { echo "$n:"; continue; }
       deps=$(dnf -q repoquery --repo=all --whatprovides "$reqs" --qf "%{sourcerpm}\n" 2>/dev/null | sed -E "s/-[^-]+-[^-]+\.(no)?src\.rpm$//" | sort -u | while read -r src; do c=${comp[$src]:-}; [ -n "$c" ] && [ "$c" != "$n" ] && echo "$c"; done | sort -u | paste -sd" ")

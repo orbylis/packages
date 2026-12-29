@@ -28,7 +28,7 @@ jobs:
 
       - uses: actions/checkout@v4
         with:
-          repository: oculus-desktop/oculus-debuginfod
+          repository: orbylis/orbylis-debuginfod
           ref: 27.0-1
           path: debuginfod
 
@@ -53,7 +53,7 @@ jobs:
 
       - uses: actions/checkout@v4
         with:
-          repository: oculus-desktop/oculus-debuginfod
+          repository: orbylis/orbylis-debuginfod
           ref: 27.0-1
           path: debuginfod
 

@@ -7,7 +7,7 @@ root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OWNER = "jhaygood86"                      # the only account that may use the desktop runner
 DESKTOP_LANES = {"openvino"}               # lanes that can run on the maintainer's desktop (opt-in, owner only)
 CHECKPOINT = {"openvino-genai", "ctranslate2"}   # packages after which the lane's progress is saved at once
-ANDROID_ENV = "          OCULUS_ANDROID_KEYSTORE_B64: ${{ secrets.OCULUS_ANDROID_KEYSTORE_B64 }}\n          KEYSTORE_PASS: ${{ secrets.OCULUS_ANDROID_KEYSTORE_PASS }}\n"
+ANDROID_ENV = "          ORBYLIS_ANDROID_KEYSTORE_B64: ${{ secrets.ORBYLIS_ANDROID_KEYSTORE_B64 }}\n          KEYSTORE_PASS: ${{ secrets.ORBYLIS_ANDROID_KEYSTORE_PASS }}\n"
 
 lanes, needs = {}, {}
 for l in open(os.path.join(root, "lanes.tsv")):
@@ -21,7 +21,7 @@ def closure(n):
 needed_by = {n: {m for m in lanes if n in closure(m)} for n in lanes}   # lanes that need n, directly or not
 job = lambda n: "lane-" + n.replace("_", "-")
 symbols = lambda n: "symbols-" + n.replace("_", "-")
-DEBUGINFOD_TAG = "27.0-1"                  # oculus-debuginfod, for its publish/publish-debuginfo.py
+DEBUGINFOD_TAG = "27.0-1"                  # orbylis-debuginfod, for its publish/publish-debuginfo.py
 
 o = []
 w = o.append
@@ -33,7 +33,7 @@ on:
     branches: [main]
     paths: ["specs/**", "components.tsv", "build-order.txt", "lanes.tsv", "lanes.deps", "scripts/**", "signing/**", "Containerfile.repo", ".github/workflows/build-rpms.yml"]
   pull_request:
-  # Sent by the components' CI (and the other repos in the chain), see oculus-desktop/docs release-pipeline.md
+  # Sent by the components' CI (and the other repos in the chain), see orbylis/docs release-pipeline.md
   repository_dispatch:
     types: [component-updated]
   workflow_dispatch:
@@ -55,7 +55,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  REPO_IMAGE: ghcr.io/oculus-desktop/pantheon-repo
+  REPO_IMAGE: ghcr.io/orbylis/pantheon-repo
 
 jobs:
   plan:
@@ -81,8 +81,8 @@ jobs:
         run: |
           scripts/follow-component-tag.sh
           if ! git diff --quiet; then
-            git config user.name "oculus-desktop-dispatch[bot]"
-            git config user.email "noreply@oculusdesktop.com"
+            git config user.name "orbylis-desktop-dispatch[bot]"
+            git config user.email "noreply@orbylis.org"
             git commit -am "Follow new component tags" -m "Triggered by $SENT_BY."
             for attempt in 1 2 3 4 5; do
               git push && break
@@ -131,7 +131,7 @@ for n, pk in lanes.items():
     desk = n in DESKTOP_LANES
     if desk:
         runs = ("${{ (github.event_name == 'workflow_dispatch' && inputs.desktop == true && github.actor == '%s' && github.triggering_actor == '%s') "
-                "&& fromJSON('[\"self-hosted\",\"oculus-desktop\"]') || 'ubuntu-24.04' }}" % (OWNER, OWNER))
+                "&& fromJSON('[\"self-hosted\",\"orbylis\"]') || 'ubuntu-24.04' }}" % (OWNER, OWNER))
     else:
         runs = "ubuntu-24.04"
     clean = f"(inputs.clean == 'all' || contains(format(' {{0}} ', inputs.clean), ' {n} '))"
@@ -286,7 +286,7 @@ for n, pk in lanes.items():
           ref: ${{{{ needs.plan.outputs.sha }}}}
       - uses: actions/checkout@v4
         with:
-          repository: oculus-desktop/oculus-debuginfod
+          repository: orbylis/orbylis-debuginfod
           ref: {DEBUGINFOD_TAG}
           path: debuginfod
       - uses: actions/download-artifact@v4
@@ -345,7 +345,7 @@ w(f"""
       # Once: repos published before this one held the debug packages. Their symbols go out before the first repo without them.
       - uses: actions/checkout@v4
         with:
-          repository: oculus-desktop/oculus-debuginfod
+          repository: orbylis/orbylis-debuginfod
           ref: {DEBUGINFOD_TAG}
           path: debuginfod
       - name: Publish the symbols of the previous repo
@@ -384,16 +384,16 @@ w(f"""
         id: app
         uses: actions/create-github-app-token@v1
         with:
-          app-id: ${{{{ secrets.OCULUS_APP_ID }}}}
-          private-key: ${{{{ secrets.OCULUS_APP_PRIVATE_KEY }}}}
-          owner: oculus-desktop
+          app-id: ${{{{ secrets.ORBYLIS_APP_ID }}}}
+          private-key: ${{{{ secrets.ORBYLIS_APP_PRIVATE_KEY }}}}
+          owner: orbylis
           repositories: os-image
 
       - name: Dispatch pantheon-repo-updated to os-image
         env:
           GH_TOKEN: ${{{{ steps.app.outputs.token }}}}
         run: |
-          gh api repos/oculus-desktop/os-image/dispatches \\
+          gh api repos/orbylis/os-image/dispatches \\
             -f event_type=pantheon-repo-updated \\
             -F "client_payload[sha]=${{GITHUB_SHA::7}}" \\
             -F "client_payload[source]=${{{{ github.event.client_payload.repo || github.event_name }}}}"

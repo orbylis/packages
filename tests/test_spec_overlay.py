@@ -21,7 +21,7 @@ Files.
 """
 
 OURS = UPSTREAM.replace("Requires:       %{name}%{_isa}\n", "").replace(
-    "Conflicts:      other\n", "Conflicts:      other\n# oculus: no Requires\n")
+    "Conflicts:      other\n", "Conflicts:      other\n# orbylis: no Requires\n")
 DIFF = "".join(difflib.unified_diff(UPSTREAM.splitlines(True), OURS.splitlines(True), "a/spec", "b/spec"))
 
 
@@ -47,7 +47,7 @@ class SpecOverlayTest(unittest.TestCase):
         result = self.run_overlay()
         self.assertEqual(result.returncode, 0, result.stderr)
         text = self.spec.read_text()
-        self.assertIn("# oculus: no Requires", text)
+        self.assertIn("# orbylis: no Requires", text)
         self.assertNotIn("Requires:       %{name}%{_isa}", text)
         self.assertIn("Version:        1.1", text)
 

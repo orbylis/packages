@@ -9,14 +9,14 @@ OUT=${1:-$PWD/rpmout}; mkdir -p "$OUT/repo" "$OUT/logs"
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 # Persistent dnf cache (metadata + downloaded RPMs) shared across runs and containers: build dependencies
 # are only downloaded once. Override with DNF_CACHE=/path; CI can cache that directory.
-DNF_CACHE=${DNF_CACHE:-$HOME/.cache/oculus-dnf}; mkdir -p "$DNF_CACHE"
+DNF_CACHE=${DNF_CACHE:-$HOME/.cache/orbylis-dnf}; mkdir -p "$DNF_CACHE"
 image=quay.io/fedora/fedora:45
 # Specs that live in their component's repository (scripts/fetch-specs.sh)
 bash "$HERE/scripts/fetch-specs.sh" "$OUT/specs" || { echo "FAIL specs: could not fetch the specs kept in component repositories"; exit 1; }
 export ONLY="${ONLY:-}" SYMBOLS="${SYMBOLS:-}" REUSE="${REUSE:-}"
-env=(-e ONLY -e SYMBOLS -e REUSE -e OCULUS_ANDROID_KEYSTORE_B64 -e KEYSTORE_PASS)
+env=(-e ONLY -e SYMBOLS -e REUSE -e ORBYLIS_ANDROID_KEYSTORE_B64 -e KEYSTORE_PASS)
 mounts=(-v "$HERE":/pk:ro,Z -v "$OUT":/out:Z -v "$DNF_CACHE":/var/cache/libdnf5:Z)
-[ -z "${OCULUS_SOURCES:-}" ] || mounts+=(-v "$OCULUS_SOURCES":/srcs:ro,z)
+[ -z "${ORBYLIS_SOURCES:-}" ] || mounts+=(-v "$ORBYLIS_SOURCES":/srcs:ro,z)
 if [ -n "$REUSE" ]; then
   if [ "$(podman inspect -f "{{.State.Running}}" "$REUSE" 2>/dev/null)" != true ]; then
     podman rm -f "$REUSE" >/dev/null 2>&1
@@ -28,7 +28,7 @@ else
 fi
 exec "${run[@]}" bash -c '
 # One-time setup of the container (a reused one already has it)
-if [ ! -e /etc/oculus-buildroot ]; then
+if [ ! -e /etc/orbylis-buildroot ]; then
 echo "keepcache=True" >> /etc/dnf/dnf.conf
 # The container image installs without docs, but Rust crates include their README.md at compile time.
 sed -i "/^tsflags=/d" /etc/dnf/dnf.conf
@@ -39,7 +39,7 @@ for try in 1 2 3 4; do
 done
 command -v rpmbuild >/dev/null && command -v createrepo_c >/dev/null || { echo "FAIL tools: could not install the build tools"; tail -n 20 /tmp/tools.log; exit 1; }
 printf "[local]\nname=local\nbaseurl=file:///out/repo\nenabled=1\ngpgcheck=0\npriority=1\n" > /etc/yum.repos.d/local.repo
-touch /etc/oculus-buildroot
+touch /etc/orbylis-buildroot
 fi
 createrepo_c /out/repo >/dev/null
 # SYMBOLS=1 (the CI lanes): debug packages do not go into the repo. They are set aside in /out/symbols with the binary
@@ -69,7 +69,7 @@ if [ "$(head -1 /out/.compmap 2>/dev/null)" = "$mapkey" ]; then
 else
   for s in /pk/specs/*/*.spec /out/specs/*/*.spec; do
     [ -f "$s" ] || continue
-    d=${s%/*}; comp[$(rpmspec -q --srpm --qf "%{name}" "$s" 2>/dev/null)]=${d##*/oculus-}
+    d=${s%/*}; comp[$(rpmspec -q --srpm --qf "%{name}" "$s" 2>/dev/null)]=${d##*/orbylis-}
   done
   { echo "$mapkey"; for k in "${!comp[@]}"; do echo "$k ${comp[$k]}"; done; } > /out/.compmap
 fi
@@ -90,18 +90,18 @@ local_deps() {
 }
 while read -r n; do
   [ -z "$n" ] && continue
-  IFS=$(printf "	") read -r _ a b c <<< "$(grep -P "^$n	" /pk/components.tsv)"; v=${b:-$a}; repo=${c:-$n}; spec=/pk/specs/oculus-$n/oculus-$n.spec; L=/out/logs/$n.log
+  IFS=$(printf "	") read -r _ a b c <<< "$(grep -P "^$n	" /pk/components.tsv)"; v=${b:-$a}; repo=${c:-$n}; spec=/pk/specs/orbylis-$n/orbylis-$n.spec; L=/out/logs/$n.log
   # No directory here: the spec is in the repository of the component
-  inrepo=; [ -d /pk/specs/oculus-$n ] || { inrepo=1; spec=/out/specs/oculus-$n/oculus-$n.spec; }
-  if [ -f /pk/specs/oculus-$n/LOCAL ] || [ -f /pk/specs/oculus-$n/NEGATIVO17 ]; then   # sources vendored in the spec dir (in-tree, or the files of negativo17 specs), hash covers all of them
-    h=$(find /pk/specs/oculus-$n -type f | sort | xargs cat | sha256sum | cut -d" " -f1)
+  inrepo=; [ -d /pk/specs/orbylis-$n ] || { inrepo=1; spec=/out/specs/orbylis-$n/orbylis-$n.spec; }
+  if [ -f /pk/specs/orbylis-$n/LOCAL ] || [ -f /pk/specs/orbylis-$n/NEGATIVO17 ]; then   # sources vendored in the spec dir (in-tree, or the files of negativo17 specs), hash covers all of them
+    h=$(find /pk/specs/orbylis-$n -type f | sort | xargs cat | sha256sum | cut -d" " -f1)
   else
     # Patches are part of the hash. A spec directory with a HASHEXTRAS marker also hashes every other file next to the spec
     # (unit files, helper scripts: Source1...), which a change must rebuild; all other directories hash as they always did.
-    extras=; [ ! -f /pk/specs/oculus-$n/HASHEXTRAS ] || extras=$(find /pk/specs/oculus-$n -maxdepth 1 -type f ! -name "*.spec" ! -name "*.patch" \
+    extras=; [ ! -f /pk/specs/orbylis-$n/HASHEXTRAS ] || extras=$(find /pk/specs/orbylis-$n -maxdepth 1 -type f ! -name "*.spec" ! -name "*.patch" \
       ! -name UPSTREAM ! -name REBUILD ! -name FETCH ! -name RAWHIDE ! -name FEDORA ! -name BUILDREPO ! -name FEDORA-GAP ! -name LOCAL ! -name HASHEXTRAS ! -name FEDORA-FILES ! -name spec-overlay.diff \
       ! -name "*.tar.*" ! -name "*.crate" | sort)
-    h=$(cat $spec /pk/specs/oculus-$n/*.patch 2>/dev/null <(grep -P "^$n\t" /pk/components.tsv) $extras | sha256sum | cut -d" " -f1)
+    h=$(cat $spec /pk/specs/orbylis-$n/*.patch 2>/dev/null <(grep -P "^$n\t" /pk/components.tsv) $extras | sha256sum | cut -d" " -f1)
   fi
   # A package built against others of ours is rebuilt when one of them changes (their hashes cover their own
   # dependencies), so a new library soname never leaves a dependent linked against the old one
@@ -115,47 +115,47 @@ while read -r n; do
   stale=""
   if [ -n "$inrepo" ]; then
     # A clone with all of its history: rpmautospec writes the release and the changelog from it
-    from=https://github.com/oculus-desktop/oculus-$repo; [ ! -d /srcs/oculus-$repo ] || from=/srcs/oculus-$repo
+    from=https://github.com/orbylis/orbylis-$repo; [ ! -d /srcs/orbylis-$repo ] || from=/srcs/orbylis-$repo
     rm -rf ~/src; git config --global --replace-all safe.directory "*"
     { git clone -q --branch "$v" "$from" ~/src \
-        && rpmautospec process-distgit ~/src/oculus-$n.spec ~/rpmbuild/SOURCES/oculus-$n.spec \
-        && spec=/root/rpmbuild/SOURCES/oculus-$n.spec \
+        && rpmautospec process-distgit ~/src/orbylis-$n.spec ~/rpmbuild/SOURCES/orbylis-$n.spec \
+        && spec=/root/rpmbuild/SOURCES/orbylis-$n.spec \
         && nv=$(rpmspec -q --srpm --qf "%{name}-%{version}" $spec) \
         && git -C ~/src archive --prefix="$nv/" -o ~/rpmbuild/SOURCES/"$nv".tar.gz HEAD; } >> $L 2>&1 \
       || { echo "FAIL(source) $n"; continue; }
     { echo "== downloading the extra sources of $n"; spectool -g -C ~/rpmbuild/SOURCES $spec; } >> $L 2>&1   # Source1...: Source0 is the archive above
-    stale="/out/repo/oculus-$n-[0-9]*.rpm /out/repo/oculus-$n-devel-[0-9]*.rpm /out/repo/oculus-$n-debug*.rpm"
-  elif [ -f /pk/specs/oculus-$n/LOCAL ]; then   # LOCAL lists the binary packages this spec produces, one per line
-    for p in $(cat /pk/specs/oculus-$n/LOCAL); do stale="$stale /out/repo/$p-[0-9]*.rpm"; done
-    cp -r /pk/specs/oculus-$n/. ~/rpmbuild/SOURCES/
-  elif [ -f /pk/specs/oculus-$n/REBUILD ]; then   # patched rebuild of a Fedora package: sources are vendored in the spec dir
+    stale="/out/repo/orbylis-$n-[0-9]*.rpm /out/repo/orbylis-$n-devel-[0-9]*.rpm /out/repo/orbylis-$n-debug*.rpm"
+  elif [ -f /pk/specs/orbylis-$n/LOCAL ]; then   # LOCAL lists the binary packages this spec produces, one per line
+    for p in $(cat /pk/specs/orbylis-$n/LOCAL); do stale="$stale /out/repo/$p-[0-9]*.rpm"; done
+    cp -r /pk/specs/orbylis-$n/. ~/rpmbuild/SOURCES/
+  elif [ -f /pk/specs/orbylis-$n/REBUILD ]; then   # patched rebuild of a Fedora package: sources are vendored in the spec dir
     # Exactly the binary packages of this spec (and their debug packages): a glob like "$n-*-[0-9]*" would also delete
     # the builds of other packages that merely start with the same name (openvino-genai next to openvino)
     stale=$(rpmspec -q --qf "%{name}\n" --rpms $spec 2>/dev/null | sort -u | while read -r p; do
               echo "/out/repo/$p-[0-9]*.rpm /out/repo/$p-debuginfo-[0-9]*.rpm /out/repo/$p-debugsource-[0-9]*.rpm"; done | tr "\n" " ")
-    stale="$stale /out/repo/$n-[0-9]*.rpm /out/repo/oculus-$n-[0-9]*.rpm"
-    cp /pk/specs/oculus-$n/* ~/rpmbuild/SOURCES/
+    stale="$stale /out/repo/$n-[0-9]*.rpm /out/repo/orbylis-$n-[0-9]*.rpm"
+    cp /pk/specs/orbylis-$n/* ~/rpmbuild/SOURCES/
     # UPSTREAM packages (scripts/follow-upstream-release.sh) vendor nothing: their sources are downloaded
-    { [ -f /pk/specs/oculus-$n/UPSTREAM ] || [ -f /pk/specs/oculus-$n/FETCH ]; } && { echo "== downloading the sources of $n"; spectool -g -C ~/rpmbuild/SOURCES $spec; } >> $L 2>&1 || true
+    { [ -f /pk/specs/orbylis-$n/UPSTREAM ] || [ -f /pk/specs/orbylis-$n/FETCH ]; } && { echo "== downloading the sources of $n"; spectool -g -C ~/rpmbuild/SOURCES $spec; } >> $L 2>&1 || true
   else
-  stale="/out/repo/oculus-$n-[0-9]*.rpm /out/repo/oculus-$n-debug*.rpm"
-  curl -sfL --retry 4 --retry-delay 5 --retry-all-errors https://github.com/oculus-desktop/oculus-$repo/archive/refs/tags/$v.tar.gz -o ~/rpmbuild/SOURCES/oculus-$repo-$v.tar.gz || { echo "FAIL(source) $n"; continue; }
+  stale="/out/repo/orbylis-$n-[0-9]*.rpm /out/repo/orbylis-$n-debug*.rpm"
+  curl -sfL --retry 4 --retry-delay 5 --retry-all-errors https://github.com/orbylis/orbylis-$repo/archive/refs/tags/$v.tar.gz -o ~/rpmbuild/SOURCES/orbylis-$repo-$v.tar.gz || { echo "FAIL(source) $n"; continue; }
   { echo "== downloading the extra sources of $n"; spectool -g -C ~/rpmbuild/SOURCES $spec; } >> $L 2>&1   # extra sources (Source1...) of the spec; Source0 is already there
-  cp /pk/specs/oculus-$n/*.patch ~/rpmbuild/SOURCES/ 2>/dev/null || true   # PatchN files that live next to the spec
+  cp /pk/specs/orbylis-$n/*.patch ~/rpmbuild/SOURCES/ 2>/dev/null || true   # PatchN files that live next to the spec
   fi
   # A package that follows upstream by itself must also install: a release can ask for libraries Fedora does not have,
   # and the OS image would be the first to find out. --downloadonly resolves the dependencies and installs nothing.
   # A package whose compile steps need a lot of memory (the OpenVINO NPU compiler, MLIR and LLVM, about 4 GB a job) has MEM_PER_JOB (MB)
   # next to its spec; the build then runs no more jobs than memory allows, instead of being killed on a runner with 16 GB
   jobs=""
-  if [ -f /pk/specs/oculus-$n/MEM_PER_JOB ]; then
-    mem=$(( $(grep MemAvailable /proc/meminfo | tr -s " " | cut -d" " -f2) / 1024 )); j=$(( mem / $(cat /pk/specs/oculus-$n/MEM_PER_JOB) )); [ $j -ge 1 ] || j=1
+  if [ -f /pk/specs/orbylis-$n/MEM_PER_JOB ]; then
+    mem=$(( $(grep MemAvailable /proc/meminfo | tr -s " " | cut -d" " -f2) / 1024 )); j=$(( mem / $(cat /pk/specs/orbylis-$n/MEM_PER_JOB) )); [ $j -ge 1 ] || j=1
     [ $j -lt $(nproc) ] || j=$(nproc)
     jobs="--define \"_smp_build_ncpus $j\" --define \"_smp_mflags -j$j\""; echo "     $n: $j parallel jobs (${mem} MB free)"
   fi
   # NODEBUGINFO next to a spec: no debuginfo or debugsource packages (OpenVINO makes 2 GB of them and spends minutes compressing)
-  [ ! -f /pk/specs/oculus-$n/NODEBUGINFO ] || jobs="$jobs --define \"debug_package %{nil}\""
-  check=true; [ ! -f /pk/specs/oculus-$n/UPSTREAM ] || check="dnf -y install --downloadonly /root/rpmbuild/RPMS/*/*.rpm"
+  [ ! -f /pk/specs/orbylis-$n/NODEBUGINFO ] || jobs="$jobs --define \"debug_package %{nil}\""
+  check=true; [ ! -f /pk/specs/orbylis-$n/UPSTREAM ] || check="dnf -y install --downloadonly /root/rpmbuild/RPMS/*/*.rpm"
   # --allowerasing: a devel package installed for an earlier package may conflict with one this spec needs
   { dnf -y --refresh builddep ${REUSE:+--allowerasing} $spec && eval rpmbuild -bb $jobs $spec && eval "$check"; } >> $L 2>&1 \
     && { keep_symbols; refresh_installed; } >> $L 2>&1 \

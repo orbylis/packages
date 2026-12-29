@@ -1,12 +1,12 @@
 #!/bin/bash
 # Usage: scripts/follow-negativo17.sh <name>
-# For a package we rebuild from negativo17's GitHub repo (specs/oculus-<name>/NEGATIVO17), replaces the spec and the
+# For a package we rebuild from negativo17's GitHub repo (specs/orbylis-<name>/NEGATIVO17), replaces the spec and the
 # files next to it with the current ones of that repo's Fedora branch. We build these ourselves so that no build and no
 # image depends on negativo17.org being up; the sources they download come from NVIDIA (FETCH marker), not from there.
-#   specs/oculus-<name>/NEGATIVO17:   repo=nvidia-driver-selinux     (github.com/negativo17/<repo>)
+#   specs/orbylis-<name>/NEGATIVO17:   repo=nvidia-driver-selinux     (github.com/negativo17/<repo>)
 #                                     commit=<last commit followed>  (written by this script, for audit)
 # The branch is fedora-$FEDORA_VERSION (default 45). The spec keeps its own Name (nvidia-driver-selinux, not
-# oculus-...): other packages require it by that name. Our oculus-*.patch and build-*.patch files are kept and are
+# orbylis-...): other packages require it by that name. Our orbylis-*.patch and build-*.patch files are kept and are
 # applied by a Patch line the overlay adds; spec-overlay.diff holds our changes to their spec (scripts/apply-spec-overlay.sh).
 # Never downgrades. Needs curl, tar and rpm.
 # Exit status: 0 updated or already current, 1 anything else.
@@ -14,11 +14,11 @@ set -euo pipefail
 name=${1:?package name, e.g. libcublas}
 [[ $name =~ ^[a-z0-9-]+$ ]] || { echo "refusing odd name: $name" >&2; exit 1; }
 here=$(cd "$(dirname "$0")/.." && pwd)
-dir=${SPECS_DIR:-$here/specs}/oculus-$name
+dir=${SPECS_DIR:-$here/specs}/orbylis-$name
 repo=$(sed -n 's/^repo=//p' "$dir/NEGATIVO17")
 [[ $repo =~ ^[A-Za-z0-9._-]+$ ]] || { echo "refusing odd repo name: $repo" >&2; exit 1; }
 branch=fedora-${FEDORA_VERSION:-45}
-spec=$dir/oculus-$name.spec
+spec=$dir/orbylis-$name.spec
 
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 curl -fsSL --retry 3 -o "$tmp/src.tar.gz" "https://codeload.github.com/negativo17/$repo/tar.gz/refs/heads/$branch"
@@ -48,7 +48,7 @@ fi
 "$here/scripts/apply-spec-overlay.sh" "$dir" "$tmp/new/$repo.spec"
 
 # Replace what came from them last time, keep our markers and patches
-find "$dir" -maxdepth 1 -type f ! -name NEGATIVO17 ! -name REBUILD ! -name FETCH ! -name spec-overlay.diff ! -name 'oculus-*.patch' ! -name 'build-*.patch' -delete
+find "$dir" -maxdepth 1 -type f ! -name NEGATIVO17 ! -name REBUILD ! -name FETCH ! -name spec-overlay.diff ! -name 'orbylis-*.patch' ! -name 'build-*.patch' -delete
 mkdir -p "$dir"
 cp -a "$tmp/new/." "$dir/"
 mv "$dir/$repo.spec" "$spec"

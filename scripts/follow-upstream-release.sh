@@ -1,6 +1,6 @@
 #!/bin/bash
 # Usage: scripts/follow-upstream-release.sh <name>
-# Moves specs/oculus-<name>/oculus-<name>.spec to the latest release of the GitHub repository named in that directory's
+# Moves specs/orbylis-<name>/orbylis-<name>.spec to the latest release of the GitHub repository named in that directory's
 # UPSTREAM file. The spec keeps `%global tag`, `%global commit` and one `%global <submodule>_commit` per git submodule.
 # A package built from a release download instead has `%global asset` (the file's name, @VERSION@ standing for the
 # version) and `%global sha256`, filled from the digest GitHub records for that file.
@@ -9,8 +9,8 @@ set -euo pipefail
 name=${1:?package name, e.g. zypak}
 [[ $name =~ ^[a-z0-9-]+$ ]] || { echo "refusing odd name: $name" >&2; exit 1; }
 cd "$(dirname "$0")/.."
-dir=specs/oculus-$name
-spec=$dir/oculus-$name.spec
+dir=specs/orbylis-$name
+spec=$dir/orbylis-$name.spec
 repo=$(cat "$dir/UPSTREAM")
 
 tag=$(gh api "repos/$repo/releases/latest" --jq .tag_name)
@@ -42,10 +42,10 @@ if [ -n "$asset" ]; then
 fi
 echo "$name: $current -> $tag"
 sed -i -e "s/^%global tag .*/%global tag $tag/" -e "s/^%global commit .*/%global commit $commit/" \
-    -e "s/^Version:.*/Version:        $version/" -e "s/^Release:.*/Release:        1.oculus1%{?dist}/" "$spec"
+    -e "s/^Version:.*/Version:        $version/" -e "s/^Release:.*/Release:        1.orbylis1%{?dist}/" "$spec"
 [ -z "$asset" ] || sed -i "s/^%global sha256 .*/%global sha256 ${digest#sha256:}/" "$spec"
 for sub in "${!submodules[@]}"; do
     sed -i "s/^%global ${sub}_commit .*/%global ${sub}_commit ${submodules[$sub]}/" "$spec"
 done
-entry="* $(LC_ALL=C date -u '+%a %b %d %Y') Oculus Desktop <noreply@oculus-desktop.invalid> - $version-1.oculus1"
+entry="* $(LC_ALL=C date -u '+%a %b %d %Y') Orbylis Desktop <noreply@orbylis-desktop.invalid> - $version-1.orbylis1"
 sed -i "/^%changelog/a $entry\\n- Follow upstream release $tag\\n" "$spec"

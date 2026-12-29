@@ -6,7 +6,7 @@ on:
     branches: [main]
     paths: ["specs/**", "components.tsv", "build-order.txt", "lanes.tsv", "lanes.deps", "scripts/**", "signing/**", "Containerfile.repo", ".github/workflows/build-rpms.yml"]
   pull_request:
-  # Sent by the components' CI (and the other repos in the chain), see oculus-desktop/docs release-pipeline.md
+  # Sent by the components' CI (and the other repos in the chain), see orbylis/docs release-pipeline.md
   repository_dispatch:
     types: [component-updated]
   workflow_dispatch:
@@ -28,7 +28,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  REPO_IMAGE: ghcr.io/oculus-desktop/pantheon-repo
+  REPO_IMAGE: ghcr.io/orbylis/pantheon-repo
 
 jobs:
   plan:
@@ -54,8 +54,8 @@ jobs:
         run: |
           scripts/follow-component-tag.sh
           if ! git diff --quiet; then
-            git config user.name "oculus-desktop-dispatch[bot]"
-            git config user.email "noreply@oculusdesktop.com"
+            git config user.name "orbylis-desktop-dispatch[bot]"
+            git config user.email "noreply@orbylis.org"
             git commit -am "Follow new component tags" -m "Triggered by $SENT_BY."
             for attempt in 1 2 3 4 5; do
               git push && break
@@ -373,7 +373,7 @@ jobs:
           ref: ${{ needs.plan.outputs.sha }}
       - uses: actions/checkout@v4
         with:
-          repository: oculus-desktop/oculus-debuginfod
+          repository: orbylis/orbylis-debuginfod
           ref: 27.0-1
           path: debuginfod
       - uses: actions/download-artifact@v4
@@ -547,7 +547,7 @@ jobs:
           ref: ${{ needs.plan.outputs.sha }}
       - uses: actions/checkout@v4
         with:
-          repository: oculus-desktop/oculus-debuginfod
+          repository: orbylis/orbylis-debuginfod
           ref: 27.0-1
           path: debuginfod
       - uses: actions/download-artifact@v4
@@ -705,7 +705,7 @@ jobs:
           ref: ${{ needs.plan.outputs.sha }}
       - uses: actions/checkout@v4
         with:
-          repository: oculus-desktop/oculus-debuginfod
+          repository: orbylis/orbylis-debuginfod
           ref: 27.0-1
           path: debuginfod
       - uses: actions/download-artifact@v4
@@ -733,7 +733,7 @@ jobs:
   lane-openvino:
     needs: [plan]
     if: ${{ !cancelled() && needs.plan.result == 'success' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && (inputs.lanes == '' || contains(format(' {0} ', inputs.lanes), ' apps ') || contains(format(' {0} ', inputs.lanes), ' openvino ') || contains(format(' {0} ', inputs.lanes), ' speech ')) }}
-    runs-on: ${{ (github.event_name == 'workflow_dispatch' && inputs.desktop == true && github.actor == 'jhaygood86' && github.triggering_actor == 'jhaygood86') && fromJSON('["self-hosted","oculus-desktop"]') || 'ubuntu-24.04' }}
+    runs-on: ${{ (github.event_name == 'workflow_dispatch' && inputs.desktop == true && github.actor == 'jhaygood86' && github.triggering_actor == 'jhaygood86') && fromJSON('["self-hosted","orbylis"]') || 'ubuntu-24.04' }}
     timeout-minutes: 350
     permissions:
       contents: read
@@ -852,7 +852,7 @@ jobs:
           ref: ${{ needs.plan.outputs.sha }}
       - uses: actions/checkout@v4
         with:
-          repository: oculus-desktop/oculus-debuginfod
+          repository: orbylis/orbylis-debuginfod
           ref: 27.0-1
           path: debuginfod
       - uses: actions/download-artifact@v4
@@ -1055,7 +1055,7 @@ jobs:
           ref: ${{ needs.plan.outputs.sha }}
       - uses: actions/checkout@v4
         with:
-          repository: oculus-desktop/oculus-debuginfod
+          repository: orbylis/orbylis-debuginfod
           ref: 27.0-1
           path: debuginfod
       - uses: actions/download-artifact@v4
@@ -1235,7 +1235,7 @@ jobs:
           ref: ${{ needs.plan.outputs.sha }}
       - uses: actions/checkout@v4
         with:
-          repository: oculus-desktop/oculus-debuginfod
+          repository: orbylis/orbylis-debuginfod
           ref: 27.0-1
           path: debuginfod
       - uses: actions/download-artifact@v4
@@ -1439,7 +1439,7 @@ jobs:
           ref: ${{ needs.plan.outputs.sha }}
       - uses: actions/checkout@v4
         with:
-          repository: oculus-desktop/oculus-debuginfod
+          repository: orbylis/orbylis-debuginfod
           ref: 27.0-1
           path: debuginfod
       - uses: actions/download-artifact@v4
@@ -1626,8 +1626,8 @@ jobs:
         if: ${{ success() && (!contains(fromJSON(needs.plan.outputs.skip), 'android') || contains(steps.verify.outputs.missing, ' android ')) }}
         run: scripts/lane.sh build android
         env:
-          OCULUS_ANDROID_KEYSTORE_B64: ${{ secrets.OCULUS_ANDROID_KEYSTORE_B64 }}
-          KEYSTORE_PASS: ${{ secrets.OCULUS_ANDROID_KEYSTORE_PASS }}
+          ORBYLIS_ANDROID_KEYSTORE_B64: ${{ secrets.ORBYLIS_ANDROID_KEYSTORE_B64 }}
+          KEYSTORE_PASS: ${{ secrets.ORBYLIS_ANDROID_KEYSTORE_PASS }}
       - name: models
         id: b-models
         if: ${{ success() && (!contains(fromJSON(needs.plan.outputs.skip), 'models') || contains(steps.verify.outputs.missing, ' models ')) }}
@@ -1721,7 +1721,7 @@ jobs:
           ref: ${{ needs.plan.outputs.sha }}
       - uses: actions/checkout@v4
         with:
-          repository: oculus-desktop/oculus-debuginfod
+          repository: orbylis/orbylis-debuginfod
           ref: 27.0-1
           path: debuginfod
       - uses: actions/download-artifact@v4
@@ -1938,7 +1938,7 @@ jobs:
           ref: ${{ needs.plan.outputs.sha }}
       - uses: actions/checkout@v4
         with:
-          repository: oculus-desktop/oculus-debuginfod
+          repository: orbylis/orbylis-debuginfod
           ref: 27.0-1
           path: debuginfod
       - uses: actions/download-artifact@v4
@@ -2199,7 +2199,7 @@ jobs:
           ref: ${{ needs.plan.outputs.sha }}
       - uses: actions/checkout@v4
         with:
-          repository: oculus-desktop/oculus-debuginfod
+          repository: orbylis/orbylis-debuginfod
           ref: 27.0-1
           path: debuginfod
       - uses: actions/download-artifact@v4
@@ -2424,7 +2424,7 @@ jobs:
           ref: ${{ needs.plan.outputs.sha }}
       - uses: actions/checkout@v4
         with:
-          repository: oculus-desktop/oculus-debuginfod
+          repository: orbylis/orbylis-debuginfod
           ref: 27.0-1
           path: debuginfod
       - uses: actions/download-artifact@v4
@@ -2481,7 +2481,7 @@ jobs:
       # Once: repos published before this one held the debug packages. Their symbols go out before the first repo without them.
       - uses: actions/checkout@v4
         with:
-          repository: oculus-desktop/oculus-debuginfod
+          repository: orbylis/orbylis-debuginfod
           ref: 27.0-1
           path: debuginfod
       - name: Publish the symbols of the previous repo
@@ -2520,16 +2520,16 @@ jobs:
         id: app
         uses: actions/create-github-app-token@v1
         with:
-          app-id: ${{ secrets.OCULUS_APP_ID }}
-          private-key: ${{ secrets.OCULUS_APP_PRIVATE_KEY }}
-          owner: oculus-desktop
+          app-id: ${{ secrets.ORBYLIS_APP_ID }}
+          private-key: ${{ secrets.ORBYLIS_APP_PRIVATE_KEY }}
+          owner: orbylis
           repositories: os-image
 
       - name: Dispatch pantheon-repo-updated to os-image
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
         run: |
-          gh api repos/oculus-desktop/os-image/dispatches \
+          gh api repos/orbylis/os-image/dispatches \
             -f event_type=pantheon-repo-updated \
             -F "client_payload[sha]=${GITHUB_SHA::7}" \
             -F "client_payload[source]=${{ github.event.client_payload.repo || github.event_name }}"
