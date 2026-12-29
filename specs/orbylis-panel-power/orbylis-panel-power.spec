@@ -33,7 +33,7 @@ panel-power originated at elementary OS (https://github.com/elementary/panel-pow
 It has been heavily modified and is now maintained by Orbylis Desktop.
 
 %prep
-%autosetup -n orbylis-panel-power-27.0-12
+%autosetup -n orbylis-panel-power-27.0-13
 
 %build
 %meson 
