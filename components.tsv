@@ -68,7 +68,7 @@ activity	27.0	27.0-7
 link	27.0	27.0-5
 family	27.0	27.0-18
 pairing	27.0	27.0-7
-app-services	27.0	27.0-20
+app-services	27.0	27.0-21
 lighting	27.0	27.0-18
 audio-network	27.0	27.0-8
 android	27.0	27.0-12
@@ -85,6 +85,6 @@ settings-pairing	27.0	27.0-8
 panel-models	27.0	27.0-8
 panel-agents	27.0	27.0-10
 agent	27.0	27.0-16
-debuginfod	27.0	27.0-9
+debuginfod	27.0	27.0-10
 home-migrate	27.0	27.0-6
 online-accounts	27.0	27.0-5

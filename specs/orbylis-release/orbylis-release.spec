@@ -7,7 +7,7 @@
 
 Name:           orbylis-release
 Version:        27.0
-Release:        11%{?dist}
+Release:        12%{?dist}
 Summary:        Orbylis Desktop release identity and logos
 License:        MIT
 URL:            https://github.com/orbylis/packages
