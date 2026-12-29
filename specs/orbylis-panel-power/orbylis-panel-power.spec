@@ -4,11 +4,11 @@
 
 Name:           orbylis-panel-power
 Version:        27.0
-Release:        12%{?dist}
+Release:        13%{?dist}
 Summary:        Orbylis Desktop panel-power
 License:        GPL-3.0-or-later
 URL:            https://github.com/orbylis/orbylis-panel-power
-Source0:        %{url}/archive/refs/tags/27.0-12.tar.gz#/orbylis-panel-power-27.0-12.tar.gz
+Source0:        %{url}/archive/refs/tags/27.0-13.tar.gz#/orbylis-panel-power-27.0-13.tar.gz
 
 BuildRequires:  meson
 BuildRequires:  gcc
