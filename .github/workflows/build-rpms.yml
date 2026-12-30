@@ -228,6 +228,10 @@ jobs:
         id: b-stylesheet
         if: ${{ success() && (!contains(fromJSON(needs.plan.outputs.skip), 'stylesheet') || contains(steps.verify.outputs.missing, ' stylesheet ')) }}
         run: scripts/lane.sh build stylesheet
+      - name: qt-theme
+        id: b-qt-theme
+        if: ${{ success() && (!contains(fromJSON(needs.plan.outputs.skip), 'qt-theme') || contains(steps.verify.outputs.missing, ' qt-theme ')) }}
+        run: scripts/lane.sh build qt-theme
       - name: granite
         id: b-granite
         if: ${{ success() && (!contains(fromJSON(needs.plan.outputs.skip), 'granite') || contains(steps.verify.outputs.missing, ' granite ')) }}

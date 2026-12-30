@@ -52,6 +52,11 @@ A package we build only because Fedora lacks it (the Rust crates `rust-rtrb`, `r
 
 - `scripts/follow-fedora-gap.sh <name>` runs daily in `follow-upstream`. If the Fedora we ship has the package at our version or newer it exits 4 and the workflow opens an issue to drop our spec (`os-image/ci/check-rebuilds.sh` also fails the image build). If only Rawhide has it, `FEDORA-GAP` is replaced by a `RAWHIDE` marker and `follow-rawhide.sh` takes over the spec; if that does not build, nothing changes.
 
+## Packages built against Qt's private interfaces
+`orbylis-qt-theme` (spec in its repository) uses private parts of Qt, which change with every Qt release. `qt-version`
+records the Qt of the Fedora we ship; `scripts/follow-qt.sh`, run daily by `follow-upstream`, updates it, and the
+change rebuilds the package (`plan.py` and `local-build.sh` count the file among its inputs).
+
 ## Components from elementary OS
 Fedora 45 does not ship Pantheon, so we took the needed elementary repos, have heavily modified them, maintain them as `orbylis/orbylis-<name>` and package them here. See [COMPONENTS.md](COMPONENTS.md).
 

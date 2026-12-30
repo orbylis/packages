@@ -7,6 +7,7 @@ zypak
 granite7
 devices
 stylesheet
+qt-theme
 granite
 granite6
 marble

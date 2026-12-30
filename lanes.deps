@@ -16,6 +16,7 @@ libghostty-vt: zig
 libghostty-gtk: glib2 libghostty-vt
 pantheon-wayland: desktop-file-utils glib2
 stylesheet: desktop-file-utils
+qt-theme: stylesheet
 icons: desktop-file-utils
 sound-theme: desktop-file-utils
 wallpapers: desktop-file-utils

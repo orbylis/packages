@@ -105,6 +105,8 @@ while read -r n; do
   fi
   # A package built against others of ours is rebuilt when one of them changes (their hashes cover their own
   # dependencies), so a new library soname never leaves a dependent linked against the old one
+  # Built against the private interfaces of one Qt: a new Qt in Fedora rebuilds it (scripts/follow-qt.sh; plan.py has the list too)
+  [ "$n" != qt-theme ] || h=$( { echo "$h"; cat /pk/qt-version; } | sha256sum | cut -d" " -f1)
   deps=$(local_deps "$n" "$spec")
   [ -z "$deps" ] || h=$( { echo "$h"; for d in $deps; do echo "$d $(cat /out/repo/.done-$d 2>/dev/null)"; done; } | sha256sum | cut -d" " -f1)
   [ "$(cat /out/repo/.done-$n 2>/dev/null)" = "$h" ] && { echo "skip $n"; continue; }

@@ -31,6 +31,7 @@ for l in open(os.path.join(root, "lanes.tsv")):
         f = l.rstrip("\n").split("\t"); lane_pkgs[f[0]] = f[2].split()
         for p in f[2].split(): lane_of[p] = f[0]
 
+QT_PRIVATE = {"qt-theme"}
 SKIP_EXTRAS = {"UPSTREAM", "REBUILD", "FETCH", "RAWHIDE", "FEDORA", "BUILDREPO", "FEDORA-GAP", "LOCAL", "HASHEXTRAS",
                "FEDORA-FILES", "spec-overlay.diff"}
 
@@ -42,6 +43,8 @@ def spec_hash(n):
     parts = [rd(os.path.join(d, "orbylis-%s.spec" % n))] if os.path.exists(os.path.join(d, "orbylis-%s.spec" % n)) else []
     parts += [rd(p) for p in sorted(glob.glob(d + "/*.patch"))]
     parts.append(rows.get(n, "").encode())
+    if n in QT_PRIVATE:   # built against one Qt's private interfaces: a new Qt in Fedora rebuilds it (scripts/follow-qt.sh)
+        parts.append(rd(os.path.join(root, "qt-version")))
     if os.path.exists(d + "/HASHEXTRAS"):   # unit files and helper scripts next to the spec count too
         for f in sorted(os.listdir(d)):
             p = os.path.join(d, f)

@@ -98,6 +98,15 @@ jobs:
               *) failed=1 ;;
             esac
           done
+          # Qt's private interfaces change with every Qt: what is built against them is rebuilt for the new one
+          if scripts/follow-qt.sh; then
+            if [ -n "$(git status --porcelain -- qt-version)" ]; then
+              git commit -m "build: rebuild for Qt $(cat qt-version)" -- qt-version
+              changed=1
+            fi
+          else
+            failed=1
+          fi
           if [ "$changed" = 1 ]; then
             git push
             # A push made with the workflow's token starts no workflow by itself
