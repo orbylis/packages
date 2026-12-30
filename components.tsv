@@ -1,9 +1,9 @@
 granite7	7.9.0	7.9.0-6	granite
 pantheon-wayland	9.0.0	9.0.0-4
 gala	9.0.0	27.0-55
-wingpanel	9.0.0	27.0-27
+wingpanel	9.0.0	27.0-28
 dock	9.0.0	27.0-22
-greeter	8.1.2	27.0-24
+greeter	8.1.2	27.0-25
 session-settings	8.1.0	27.0-15
 settings-daemon	9.0.0	27.0-37
 settings	9.0.0	27.0-13
@@ -18,7 +18,7 @@ default-settings	8.1.1	27.0-12
 pantheon-agent-polkit	8.1.0	27.0-12
 portals	8.3.0	27.0-21
 notifications	8.1.2	27.0-16
-quick-settings	1.4.0	27.0-19
+quick-settings	1.4.0	27.0-20
 onboarding	8.1.0	27.0-14
 panel-bluetooth	9.0.0	27.0-6
 panel-datetime	9.0.0	27.0-13
