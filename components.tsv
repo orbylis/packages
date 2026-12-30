@@ -47,7 +47,7 @@ settings-datetime	9.0.0	27.0-12
 bluetooth-daemon	8.0.0	27.0-11
 granite	9.0.0	9.0.0-20	granite
 settings-screentime-limits	8.0.2	27.0-16
-appcenter	8.5.0	27.0-29
+appcenter	8.5.0	27.0-30
 granite6	6.3.0	6.3.0-2	granite
 installer	9.0.0	27.0-17
 initial-setup	8.0.1	27.0-15
@@ -68,7 +68,7 @@ activity	27.0	27.0-7
 link	27.0	27.0-5
 family	27.0	27.0-18
 pairing	27.0	27.0-7
-app-services	27.0	27.0-22
+app-services	27.0	27.0-23
 lighting	27.0	27.0-18
 audio-network	27.0	27.0-8
 android	27.0	27.0-12
