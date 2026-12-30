@@ -1644,10 +1644,6 @@ jobs:
         id: b-home-migrate
         if: ${{ success() && (!contains(fromJSON(needs.plan.outputs.skip), 'home-migrate') || contains(steps.verify.outputs.missing, ' home-migrate ')) }}
         run: scripts/lane.sh build home-migrate
-      - name: migrate
-        id: b-migrate
-        if: ${{ success() && (!contains(fromJSON(needs.plan.outputs.skip), 'migrate') || contains(steps.verify.outputs.missing, ' migrate ')) }}
-        run: scripts/lane.sh build migrate
       - name: Remove the build container
         if: always()
         run: scripts/lane.sh stop
