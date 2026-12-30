@@ -7,7 +7,7 @@ gstreamer1-plugins-base: desktop-file-utils glib2
 desktop-file-utils: glib2
 zypak: 
 granite7: desktop-file-utils glib2
-devices: glib2 granite7
+devices: glib2 granite
 granite: desktop-file-utils glib2
 marble: desktop-file-utils glib2 granite7 granite6 granite
 granite6: desktop-file-utils glib2
@@ -35,61 +35,61 @@ rust-oo7:
 keyring: desktop-file-utils glib2 granite rust-oo7 rust-libwebauthn rust-serde_cbor_2
 afterimage: glib2
 gala: desktop-file-utils glib2 granite granite7 mutter
-wingpanel: desktop-file-utils gala glib2 granite7 mutter
-settings: desktop-file-utils glib2 granite7 marble
+wingpanel: desktop-file-utils gala glib2 granite mutter
+settings: desktop-file-utils glib2 granite marble
 settings-daemon: accountsservice desktop-file-utils glib2 granite granite7
 session-settings: desktop-file-utils gnome-settings-daemon
 pantheon-agent-polkit: desktop-file-utils glib2 granite granite7 pantheon-wayland
 portals: accountsservice desktop-file-utils glib2 granite pantheon-wayland
 notifications: desktop-file-utils glib2 granite granite7
-quick-settings: accountsservice desktop-file-utils glib2 granite7 libportal wingpanel
+quick-settings: accountsservice desktop-file-utils glib2 granite libportal wingpanel
 dock: desktop-file-utils glib2 granite granite7
-greeter: accountsservice desktop-file-utils glib2 granite7 mutter
-applications-menu: desktop-file-utils glib2 granite7 settings wingpanel
+greeter: accountsservice desktop-file-utils glib2 granite mutter
+applications-menu: desktop-file-utils glib2 granite settings wingpanel
 files: desktop-file-utils glib2 granite marble libportal
 terminal: desktop-file-utils glib2 granite libghostty-gtk marble
 onboarding: desktop-file-utils glib2 granite pantheon-wayland
 feedback: desktop-file-utils glib2 granite marble
 bluetooth-daemon: desktop-file-utils granite granite7
-panel-bluetooth: desktop-file-utils glib2 granite7 wingpanel
-panel-datetime: desktop-file-utils glib2 granite7 wingpanel
-panel-keyboard: desktop-file-utils glib2 granite7 wingpanel
-panel-network: desktop-file-utils glib2 granite7 wingpanel
-panel-dictation: glib2 granite7 wingpanel
-panel-nightlight: desktop-file-utils glib2 granite7 wingpanel
-panel-notifications: desktop-file-utils glib2 granite7 marble wingpanel
-panel-omarchy: glib2 granite7 wingpanel
-panel-power: desktop-file-utils devices glib2 granite7 wingpanel
-panel-sni: desktop-file-utils glib2 granite7 wingpanel
-panel-sound: desktop-file-utils glib2 granite7 wingpanel
-settings-desktop: desktop-file-utils glib2 granite7 settings
-settings-display: desktop-file-utils glib2 granite7 pantheon-wayland settings marble
-settings-network: desktop-file-utils glib2 granite7 settings marble
-settings-sound: desktop-file-utils glib2 granite7 settings marble
-settings-system: desktop-file-utils flatpak glib2 granite7 settings marble
-settings-useraccounts: accountsservice desktop-file-utils glib2 granite7 settings
-settings-power: desktop-file-utils devices glib2 granite7 settings marble
-settings-security-privacy: desktop-file-utils glib2 granite7 settings
-settings-locale: accountsservice desktop-file-utils glib2 granite7 settings
-settings-datetime: desktop-file-utils glib2 granite7 settings
-settings-keyboard: desktop-file-utils devices glib2 granite7 settings marble
-settings-applications: desktop-file-utils flatpak glib2 granite7 settings
-settings-bluetooth: desktop-file-utils glib2 granite7 settings
-settings-mouse-touchpad: desktop-file-utils devices glib2 granite7 settings
-settings-screentime-limits: accountsservice desktop-file-utils flatpak glib2 granite7 malcontent settings marble
+panel-bluetooth: desktop-file-utils glib2 granite wingpanel
+panel-datetime: desktop-file-utils glib2 granite wingpanel
+panel-keyboard: desktop-file-utils glib2 granite wingpanel
+panel-network: desktop-file-utils glib2 granite wingpanel
+panel-dictation: glib2 granite wingpanel
+panel-nightlight: desktop-file-utils glib2 granite wingpanel
+panel-notifications: desktop-file-utils glib2 granite marble wingpanel
+panel-omarchy: glib2 granite wingpanel
+panel-power: desktop-file-utils devices glib2 granite wingpanel
+panel-sni: desktop-file-utils glib2 granite wingpanel
+panel-sound: desktop-file-utils glib2 granite wingpanel
+settings-desktop: desktop-file-utils glib2 granite settings
+settings-display: desktop-file-utils glib2 granite pantheon-wayland settings marble
+settings-network: desktop-file-utils glib2 granite settings marble
+settings-sound: desktop-file-utils glib2 granite settings marble
+settings-system: desktop-file-utils flatpak glib2 granite settings marble
+settings-useraccounts: accountsservice desktop-file-utils glib2 granite settings
+settings-power: desktop-file-utils devices glib2 granite settings marble
+settings-security-privacy: desktop-file-utils glib2 granite settings
+settings-locale: accountsservice desktop-file-utils glib2 granite settings
+settings-datetime: desktop-file-utils glib2 granite settings
+settings-keyboard: desktop-file-utils devices glib2 granite settings marble
+settings-applications: desktop-file-utils flatpak glib2 granite settings
+settings-bluetooth: desktop-file-utils glib2 granite settings
+settings-mouse-touchpad: desktop-file-utils devices glib2 granite settings
+settings-screentime-limits: accountsservice desktop-file-utils flatpak glib2 granite malcontent settings marble
 appcenter: desktop-file-utils flatpak glib2 granite granite7 libportal
 sideload: desktop-file-utils flatpak glib2 granite
-settings-notifications: desktop-file-utils glib2 granite7 marble settings
-settings-onlineaccounts: desktop-file-utils glib2 online-accounts granite7 settings
-settings-printers: desktop-file-utils glib2 granite7 settings marble
-settings-sharing: desktop-file-utils glib2 granite7 settings
-settings-wacom: desktop-file-utils glib2 granite7 settings
-settings-gamepad: glib2 granite7 settings
-settings-vr: glib2 granite7 settings
-monitor: desktop-file-utils flatpak glib2 granite granite7 wingpanel
+settings-notifications: desktop-file-utils glib2 granite marble settings
+settings-onlineaccounts: desktop-file-utils glib2 granite online-accounts settings
+settings-printers: desktop-file-utils glib2 granite settings marble
+settings-sharing: desktop-file-utils glib2 granite settings
+settings-wacom: desktop-file-utils glib2 granite settings
+settings-gamepad: glib2 granite settings
+settings-vr: glib2 granite settings
+monitor: desktop-file-utils flatpak glib2 granite wingpanel
 contractor: desktop-file-utils glib2
 shortcut-overlay: desktop-file-utils glib2 granite marble pantheon-wayland
-installer: desktop-file-utils glib2 granite7 pantheon-wayland settings
+installer: desktop-file-utils glib2 granite pantheon-wayland settings
 initial-setup: desktop-file-utils glib2 granite granite7 pantheon-wayland
 tailscale: glib2
 activity: glib2
@@ -98,10 +98,10 @@ family: glib2 granite granite7 malcontent link
 pairing: glib2 link
 app-services: flatpak glib2
 openrgb: 
-lighting: glib2 granite granite7 settings
+lighting: glib2 granite settings
 fontsd: glib2
 audio-network: glib2
-settings-disks: glib2 granite7 settings
+settings-disks: glib2 granite settings
 waydroid: desktop-file-utils
 android: glib2
 git-credential-manager: 
@@ -128,11 +128,11 @@ stable-diffusion-cpp: cccl cuda-cudart cuda-nvcc libcublas
 faster-whisper: ctranslate2 python-av
 myna: glib2 rust-lewton rust-rtrb
 models: desktop-file-utils glib2 openvino-genai
-settings-ai: desktop-file-utils glib2 granite7 settings
-settings-pairing: glib2 granite7 settings
-panel-models: desktop-file-utils glib2 granite7 wingpanel
-panel-agents: desktop-file-utils glib2 granite7 wingpanel
-agent: desktop-file-utils glib2 granite7
+settings-ai: desktop-file-utils glib2 granite settings
+settings-pairing: glib2 granite settings
+panel-models: desktop-file-utils glib2 granite wingpanel
+panel-agents: desktop-file-utils glib2 granite wingpanel
+agent: desktop-file-utils glib2 granite
 rust-macaddr: 
 rust-bluer: rust-macaddr
 rust-bluez-generated: 

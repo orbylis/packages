@@ -15,7 +15,6 @@ import sys
 
 # (repo dir name, file, previous project version is pinned in place of meson.project_version() on library() version: lines)
 PINNED = {
-    "orbylis-wingpanel": ["lib/meson.build"],
     "orbylis-files": ["libcore/meson.build"],
 }
 PROJECT_RE = re.compile(r"(project\s*\((?:[^()]|\([^()]*\))*?(?<![\w])version\s*:\s*')([^']+)(')", re.S)
