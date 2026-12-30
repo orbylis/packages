@@ -7,7 +7,7 @@ greeter	8.1.2	27.0-25
 session-settings	8.1.0	27.0-15
 settings-daemon	9.0.0	27.0-37
 settings	9.0.0	27.0-13
-applications-menu	8.0.4	27.0-19
+applications-menu	8.0.4	27.0-20
 files	7.3.4	27.0-25
 terminal	8.1.1	27.0-23
 stylesheet	8.2.2	27.0-10
@@ -16,7 +16,7 @@ sound-theme	1.1.0	27.0-4
 wallpapers	8.0.0	27.0-7
 default-settings	8.1.1	27.0-12
 pantheon-agent-polkit	8.1.0	27.0-12
-portals	8.3.0	27.0-21
+portals	8.3.0	27.0-22
 notifications	8.1.2	27.0-16
 quick-settings	1.4.0	27.0-20
 onboarding	8.1.0	27.0-14
@@ -45,7 +45,7 @@ settings-security-privacy	8.0.3	27.0-17
 settings-locale	8.0.4	27.0-9
 settings-datetime	9.0.0	27.0-12
 bluetooth-daemon	8.0.0	27.0-11
-granite	9.0.0	9.0.0-20	granite
+granite	9.0.0	9.0.0-21	granite
 settings-screentime-limits	8.0.2	27.0-16
 appcenter	8.5.0	27.0-30
 granite6	6.3.0	6.3.0-2	granite
