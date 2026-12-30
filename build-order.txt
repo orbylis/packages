@@ -154,3 +154,4 @@ panel-agents
 agent
 debuginfod
 home-migrate
+migrate
