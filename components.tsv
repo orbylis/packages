@@ -13,7 +13,7 @@ terminal	8.1.1	27.0-23
 stylesheet	8.2.2	27.0-10
 icons	9.0.0	27.0-10
 sound-theme	1.1.0	27.0-4
-wallpapers	8.0.0	27.0-5
+wallpapers	8.0.0	27.0-6
 default-settings	8.1.1	27.0-12
 pantheon-agent-polkit	8.1.0	27.0-12
 portals	8.3.0	27.0-21
@@ -50,7 +50,7 @@ settings-screentime-limits	8.0.2	27.0-16
 appcenter	8.5.0	27.0-29
 granite6	6.3.0	6.3.0-2	granite
 installer	9.0.0	27.0-17
-initial-setup	8.0.1	27.0-14
+initial-setup	8.0.1	27.0-15
 sideload	6.3.1	27.0-12
 settings-notifications	8.0.1	27.0-11
 settings-onlineaccounts	8.0.2	27.0-11
