@@ -121,6 +121,8 @@ jobs:
             failed=1
           fi
           if [ "$changed" = 1 ]; then
+            # main can move while the packages build
+            git pull --rebase
             git push
             # A push made with the workflow's token starts no workflow by itself
             gh workflow run build-rpms.yml
