@@ -304,6 +304,10 @@ jobs:
         id: b-nvidia-driver-selinux
         if: ${{ success() && (!contains(fromJSON(needs.plan.outputs.skip), 'nvidia-driver-selinux') || contains(steps.verify.outputs.missing, ' nvidia-driver-selinux ')) }}
         run: scripts/lane.sh build nvidia-driver-selinux
+      - name: sherpa-onnx
+        id: b-sherpa-onnx
+        if: ${{ success() && (!contains(fromJSON(needs.plan.outputs.skip), 'sherpa-onnx') || contains(steps.verify.outputs.missing, ' sherpa-onnx ')) }}
+        run: scripts/lane.sh build sherpa-onnx
       - name: Remove the build container
         if: always()
         run: scripts/lane.sh stop

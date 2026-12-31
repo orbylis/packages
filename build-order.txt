@@ -148,6 +148,7 @@ acestep-cpp
 stable-diffusion-cpp
 faster-whisper
 myna
+sherpa-onnx
 models
 settings-ai
 settings-pairing
