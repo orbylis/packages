@@ -1,5 +1,6 @@
 release
 glib2
+libgit2-glib
 libportal
 desktop-file-utils
 gstreamer1-plugins-base

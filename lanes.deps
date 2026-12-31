@@ -2,6 +2,7 @@
 # Refresh with scripts/gen-lane-deps.sh. scripts/lint-lanes.py checks lanes.tsv against it; only earlier packages in build-order.txt count, as in local-build.sh.
 release: 
 glib2: desktop-file-utils
+libgit2-glib: glib2
 libportal: glib2
 gstreamer1-plugins-base: desktop-file-utils glib2
 desktop-file-utils: glib2
@@ -46,7 +47,7 @@ quick-settings: accountsservice desktop-file-utils glib2 granite libportal wingp
 dock: desktop-file-utils glib2 granite granite7
 greeter: accountsservice desktop-file-utils glib2 granite mutter
 applications-menu: desktop-file-utils glib2 granite settings wingpanel
-files: desktop-file-utils glib2 granite marble libportal
+files: desktop-file-utils glib2 granite libgit2-glib libportal marble
 terminal: desktop-file-utils glib2 granite libghostty-gtk marble
 onboarding: desktop-file-utils glib2 granite pantheon-wayland
 feedback: desktop-file-utils glib2 granite marble

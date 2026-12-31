@@ -1,0 +1,400 @@
+Build against libgit2 2.0, with support for SHA-256 repositories.
+
+Upstream's oid-sha256 branch (c399ca7, by Alberto Fanjul), brought to libgit2 2.0's final API (the checkout progress
+callback returns int; git_oid_from_string and git_oid_from_raw take the type), with a SHA-1 id no longer hashed or
+matched past its 20 bytes, and a test on repositories of both kinds. Remove when Fedora's libgit2-glib does this.
+
+diff --git a/libgit2-glib/ggit-checkout-options.c b/libgit2-glib/ggit-checkout-options.c
+index 3ed8b10..07fff95 100644
+--- a/libgit2-glib/ggit-checkout-options.c
++++ b/libgit2-glib/ggit-checkout-options.c
+@@ -189,7 +189,11 @@ ggit_checkout_options_get_property (GObject    *object,
+ 	}
+ }
+ 
++#if LIBGIT2_VER_MAJOR >= 2
++static int
++#else
+ static void
++#endif
+ progress_callback_wrapper (const gchar *path,
+                            gsize        completed_steps,
+                            gsize        total_steps,
+@@ -201,6 +205,10 @@ progress_callback_wrapper (const gchar *path,
+ 	                                                     path,
+ 	                                                     completed_steps,
+ 	                                                     total_steps);
++
++#if LIBGIT2_VER_MAJOR >= 2
++	return 0;
++#endif
+ }
+ 
+ static gint
+diff --git a/libgit2-glib/ggit-oid.c b/libgit2-glib/ggit-oid.c
+index 919c25a..a23a46c 100644
+--- a/libgit2-glib/ggit-oid.c
++++ b/libgit2-glib/ggit-oid.c
+@@ -22,11 +22,38 @@
+ 
+ #include "ggit-oid.h"
+ 
++#ifndef GIT_OID_SHA1_SIZE
++#define GIT_OID_SHA1_SIZE      GIT_OID_RAWSZ
++#endif
++
++#ifndef GIT_OID_SHA1_HEXSIZE
++#define GIT_OID_SHA1_HEXSIZE   GIT_OID_HEXSZ
++#endif
++
++#ifndef GIT_OID_MAX_SIZE
++#define GIT_OID_MAX_SIZE       GIT_OID_SHA1_SIZE
++#endif
++
++#ifndef GIT_OID_MAX_HEXSIZE
++#define GIT_OID_MAX_HEXSIZE    GIT_OID_SHA1_HEXSIZE
++#endif
++
+ struct _GgitOId
+ {
+ 	git_oid oid;
+ };
+ 
++/* How many bytes of the id are used: a SHA-1 id leaves the rest of the array undefined */
++static guint
++oid_size (const git_oid *oid)
++{
++#if defined(GIT_EXPERIMENTAL_SHA256) || LIBGIT2_VER_MAJOR >= 2
++	return oid->type == GIT_OID_SHA256 ? GIT_OID_SHA256_SIZE : GIT_OID_SHA1_SIZE;
++#else
++	return GIT_OID_SHA1_SIZE;
++#endif
++}
++
+ G_DEFINE_BOXED_TYPE (GgitOId, ggit_oid, ggit_oid_copy, ggit_oid_free)
+ 
+ GgitOId *
+@@ -80,21 +107,44 @@ ggit_oid_free (GgitOId *oid)
+  * ggit_oid_new_from_string:
+  * @str: input hex string; must be pointing at the start of
+  *       the hex sequence and have at least the number of bytes
+- *       needed for an oid encoded in hex (40 bytes).
++ *       needed for an oid encoded in hex (40 bytes for SHA1).
+  *
+  * Parses a hex formatted object id into a #GgitOId.
++ * Uses SHA1 as the object id type.
+  *
+  * Returns: (transfer full) (nullable): a newly allocated #GgitOId or %NULL on error.
+  */
+ GgitOId *
+ ggit_oid_new_from_string (const gchar *str)
++{
++	return ggit_oid_new_from_string_for_type (str, GGIT_OID_TYPE_SHA1);
++}
++
++/**
++ * ggit_oid_new_from_string_for_type:
++ * @str: input hex string; must be pointing at the start of
++ *       the hex sequence and have at least the number of bytes
++ *       needed for an oid encoded in hex.
++ * @type: the #GgitOIdType of the object id.
++ *
++ * Parses a hex formatted object id into a #GgitOId.
++ *
++ * Returns: (transfer full) (nullable): a newly allocated #GgitOId or %NULL on error.
++ */
++GgitOId *
++ggit_oid_new_from_string_for_type (const gchar *str,
++                                   GgitOIdType  type)
+ {
+ 	GgitOId *glib_oid = NULL;
+ 	git_oid oid;
+ 
+ 	g_return_val_if_fail (str != NULL, NULL);
+ 
++#if defined(GIT_EXPERIMENTAL_SHA256) || LIBGIT2_VER_MAJOR >= 2
++	if (git_oid_from_string (&oid, str, (git_oid_t)type) == GIT_OK)
++#else
+ 	if (git_oid_fromstr (&oid, str) == GIT_OK)
++#endif
+ 	{
+ 		glib_oid = _ggit_oid_wrap (&oid);
+ 	}
+@@ -107,17 +157,38 @@ ggit_oid_new_from_string (const gchar *str)
+  * @raw: (array zero-terminated=1) (element-type guchar): the raw input bytes to be copied.
+  *
+  * Creates a new #GgitOId from a raw oid.
++ * Uses SHA1 as the object id type.
+  *
+  * Returns: (transfer full) (nullable): a newly allocated #GgitOId or %NULL on error.
+  */
+ GgitOId *
+ ggit_oid_new_from_raw (const guchar *raw)
++{
++	return ggit_oid_new_from_raw_for_type (raw, GGIT_OID_TYPE_SHA1);
++}
++
++/**
++ * ggit_oid_new_from_raw_for_type:
++ * @raw: (array zero-terminated=1) (element-type guchar): the raw input bytes to be copied.
++ * @type: the #GgitOIdType of the object id.
++ *
++ * Creates a new #GgitOId from a raw oid.
++ *
++ * Returns: (transfer full) (nullable): a newly allocated #GgitOId or %NULL on error.
++ */
++GgitOId *
++ggit_oid_new_from_raw_for_type (const guchar *raw,
++                                GgitOIdType   type)
+ {
+ 	git_oid oid;
+ 
+ 	g_return_val_if_fail (raw != NULL, NULL);
+ 
++#if defined(GIT_EXPERIMENTAL_SHA256) || LIBGIT2_VER_MAJOR >= 2
++	git_oid_from_raw (&oid, raw, (git_oid_t)type);
++#else
+ 	git_oid_fromraw (&oid, raw);
++#endif
+ 
+ 	return _ggit_oid_wrap (&oid);
+ }
+@@ -156,9 +227,9 @@ ggit_oid_to_string (GgitOId *oid)
+ 
+ 	g_return_val_if_fail (oid != NULL, NULL);
+ 
+-	hex = g_new (char, GIT_OID_HEXSZ + 1);
++	hex = g_new (char, GIT_OID_MAX_HEXSIZE + 1);
+ 
+-	return git_oid_tostr (hex, GIT_OID_HEXSZ + 1, &oid->oid);
++	return git_oid_tostr (hex, GIT_OID_MAX_HEXSIZE + 1, &oid->oid);
+ }
+ 
+ /**
+@@ -184,7 +255,7 @@ ggit_oid_hash (GgitOId const *oid)
+ 	guint32 h = 5381;
+ 	guint i;
+ 
+-	for (i = 0; i < GIT_OID_RAWSZ; ++i)
++	for (i = 0; i < oid_size (&oid->oid); ++i)
+ 	{
+ 		h = (h << 5) + h + oid->oid.id[i];
+ 	}
+@@ -271,7 +342,7 @@ ggit_oid_has_prefix (GgitOId     *oid,
+ {
+ 	gint i;
+ 
+-	for (i = 0; i < GIT_OID_RAWSZ; ++i)
++	for (i = 0; i < oid_size (&oid->oid); ++i)
+ 	{
+ 		gint v1;
+ 
+diff --git a/libgit2-glib/ggit-oid.h b/libgit2-glib/ggit-oid.h
+index 62d60bf..1d326f1 100644
+--- a/libgit2-glib/ggit-oid.h
++++ b/libgit2-glib/ggit-oid.h
+@@ -43,8 +43,14 @@ void           ggit_oid_free            (GgitOId       *oid);
+ 
+ GgitOId       *ggit_oid_new_from_string (const gchar   *str);
+ 
++GgitOId       *ggit_oid_new_from_string_for_type (const gchar   *str,
++                                                   GgitOIdType    type);
++
+ GgitOId       *ggit_oid_new_from_raw    (const guchar  *raw);
+ 
++GgitOId       *ggit_oid_new_from_raw_for_type    (const guchar  *raw,
++                                                   GgitOIdType    type);
++
+ gint           ggit_oid_compare         (GgitOId       *a,
+                                          GgitOId       *b);
+ 
+diff --git a/libgit2-glib/ggit-repository.c b/libgit2-glib/ggit-repository.c
+index bf099f6..3a6be52 100644
+--- a/libgit2-glib/ggit-repository.c
++++ b/libgit2-glib/ggit-repository.c
+@@ -1228,6 +1228,26 @@ ggit_repository_is_bare (GgitRepository *repository)
+ 	return git_repository_is_bare (_ggit_native_get (repository));
+ }
+ 
++/**
++ * ggit_repository_get_oid_type:
++ * @repository: a #GgitRepository.
++ *
++ * Gets the object id type used by this repository.
++ *
++ * Returns: the object id type.
++ */
++GgitOIdType
++ggit_repository_get_oid_type (GgitRepository *repository)
++{
++	g_return_val_if_fail (GGIT_IS_REPOSITORY (repository), GGIT_OID_TYPE_SHA1);
++
++#if defined(GIT_EXPERIMENTAL_SHA256) || LIBGIT2_VER_MAJOR >= 2
++	return (GgitOIdType)git_repository_oid_type (_ggit_native_get (repository));
++#else
++	return GGIT_OID_TYPE_SHA1;
++#endif
++}
++
+ /**
+  * ggit_repository_file_status:
+  * @repository: a #GgitRepository.
+diff --git a/libgit2-glib/ggit-repository.h b/libgit2-glib/ggit-repository.h
+index dbdd624..9a8d73e 100644
+--- a/libgit2-glib/ggit-repository.h
++++ b/libgit2-glib/ggit-repository.h
+@@ -351,6 +351,8 @@ void                ggit_repository_set_workdir       (GgitRepository        *re
+ 
+ gboolean            ggit_repository_is_bare           (GgitRepository        *repository);
+ 
++GgitOIdType         ggit_repository_get_oid_type      (GgitRepository        *repository);
++
+ GgitStatusFlags     ggit_repository_file_status       (GgitRepository        *repository,
+                                                        GFile                 *location,
+                                                        GError               **error);
+diff --git a/libgit2-glib/ggit-types.c b/libgit2-glib/ggit-types.c
+index 3129d63..1026a7f 100644
+--- a/libgit2-glib/ggit-types.c
++++ b/libgit2-glib/ggit-types.c
+@@ -317,6 +317,11 @@ ASSERT_ENUM (GGIT_CREDTYPE_SSH_INTERACTIVE, GIT_CREDTYPE_SSH_INTERACTIVE);
+ ASSERT_ENUM (GGIT_DIRECTION_FETCH, GIT_DIRECTION_FETCH);
+ ASSERT_ENUM (GGIT_DIRECTION_PUSH, GIT_DIRECTION_PUSH);
+ 
++ASSERT_ENUM (GGIT_OID_TYPE_SHA1, GIT_OID_SHA1);
++#if defined(GIT_EXPERIMENTAL_SHA256) || LIBGIT2_VER_MAJOR >= 2
++ASSERT_ENUM (GGIT_OID_TYPE_SHA256, GIT_OID_SHA256);
++#endif
++
+ ASSERT_ENUM (GGIT_CLONE_LOCAL_AUTO, GIT_CLONE_LOCAL_AUTO);
+ ASSERT_ENUM (GGIT_CLONE_LOCAL_LOCAL, GIT_CLONE_LOCAL);
+ ASSERT_ENUM (GGIT_CLONE_LOCAL_NO_LOCAL, GIT_CLONE_NO_LOCAL);
+diff --git a/libgit2-glib/ggit-types.h b/libgit2-glib/ggit-types.h
+index 47d26ca..125b1fa 100644
+--- a/libgit2-glib/ggit-types.h
++++ b/libgit2-glib/ggit-types.h
+@@ -1020,6 +1020,19 @@ typedef enum
+ 	GGIT_DIRECTION_PUSH  = 1
+ } GgitDirection;
+ 
++/**
++ * GgitOIdType:
++ * @GGIT_OID_TYPE_SHA1: SHA1 object id type.
++ * @GGIT_OID_TYPE_SHA256: SHA256 object id type (experimental).
++ *
++ * The type of object id.
++ */
++typedef enum
++{
++	GGIT_OID_TYPE_SHA1   = 1,
++	GGIT_OID_TYPE_SHA256 = 2
++} GgitOIdType;
++
+ typedef enum
+ {
+ 	GGIT_CLONE_LOCAL_AUTO     = 0,
+diff --git a/tests/meson.build b/tests/meson.build
+index a318c90..b48c9d2 100644
+--- a/tests/meson.build
++++ b/tests/meson.build
+@@ -12,3 +12,14 @@ test(
+   exe,
+   args: ['--tap', '-k'],
+ )
++
++test(
++  'oid',
++  executable(
++    'oid',
++    'oid.c',
++    include_directories: top_inc,
++    dependencies: [libgit2_glib_dep, dependency('libgit2', version: '>= 2.0')],
++  ),
++  args: ['--tap'],
++)
+diff --git a/tests/oid.c b/tests/oid.c
+new file mode 100644
+index 0000000..0457cd0
+--- /dev/null
++++ b/tests/oid.c
+@@ -0,0 +1,81 @@
++/* Object ids in repositories of both hash algorithms */
++
++#include <git2.h>
++#include <glib/gstdio.h>
++#include <libgit2-glib/ggit.h>
++#include <string.h>
++
++static void
++check_repository (git_oid_t type, GgitOIdType glib_type, gsize hex_length)
++{
++	git_repository_init_options options = GIT_REPOSITORY_INIT_OPTIONS_INIT;
++	git_repository *raw = NULL;
++	GgitRepository *repository;
++	GgitOId *written, *parsed;
++	GgitObject *blob;
++	GError *error = NULL;
++	GFile *file;
++	gchar *path, *hex, *again;
++
++	path = g_dir_make_tmp ("ggit-oid-XXXXXX", &error);
++	g_assert_no_error (error);
++	options.flags = GIT_REPOSITORY_INIT_MKPATH;
++	options.oid_type = type;
++	g_assert_cmpint (git_repository_init_ext (&raw, path, &options), ==, 0);
++	git_repository_free (raw);
++
++	file = g_file_new_for_path (path);
++	repository = ggit_repository_open (file, &error);
++	g_assert_no_error (error);
++	g_assert_cmpint (ggit_repository_get_oid_type (repository), ==, glib_type);
++
++	written = ggit_repository_create_blob_from_buffer (repository, "content\n", 8, &error);
++	g_assert_no_error (error);
++	hex = ggit_oid_to_string (written);
++	g_assert_cmpuint (strlen (hex), ==, hex_length);
++
++	/* The same id from text, however its unused bytes were left */
++	parsed = ggit_oid_new_from_string_for_type (hex, glib_type);
++	g_assert_nonnull (parsed);
++	g_assert_true (ggit_oid_equal (written, parsed));
++	g_assert_cmpuint (ggit_oid_hash (written), ==, ggit_oid_hash (parsed));
++	g_assert_true (ggit_oid_has_prefix (parsed, hex));
++
++	blob = ggit_repository_lookup (repository, parsed, GGIT_TYPE_BLOB, &error);
++	g_assert_no_error (error);
++	again = ggit_oid_to_string (ggit_object_get_id (blob));
++	g_assert_cmpstr (again, ==, hex);
++
++	g_object_unref (blob);
++	ggit_oid_free (parsed);
++	ggit_oid_free (written);
++	g_object_unref (repository);
++	g_object_unref (file);
++	g_free (again);
++	g_free (hex);
++	g_free (path);
++}
++
++static void
++test_sha1 (void)
++{
++	check_repository (GIT_OID_SHA1, GGIT_OID_TYPE_SHA1, 40);
++}
++
++static void
++test_sha256 (void)
++{
++	check_repository (GIT_OID_SHA256, GGIT_OID_TYPE_SHA256, 64);
++}
++
++int
++main (int argc, char **argv)
++{
++	g_test_init (&argc, &argv, NULL);
++	ggit_init ();
++
++	g_test_add_func ("/oid/sha1", test_sha1);
++	g_test_add_func ("/oid/sha256", test_sha256);
++
++	return g_test_run ();
++}

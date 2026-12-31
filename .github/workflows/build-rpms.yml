@@ -200,6 +200,10 @@ jobs:
         id: b-glib2
         if: ${{ success() && (!contains(fromJSON(needs.plan.outputs.skip), 'glib2') || contains(steps.verify.outputs.missing, ' glib2 ')) }}
         run: scripts/lane.sh build glib2
+      - name: libgit2-glib
+        id: b-libgit2-glib
+        if: ${{ success() && (!contains(fromJSON(needs.plan.outputs.skip), 'libgit2-glib') || contains(steps.verify.outputs.missing, ' libgit2-glib ')) }}
+        run: scripts/lane.sh build libgit2-glib
       - name: libportal
         id: b-libportal
         if: ${{ success() && (!contains(fromJSON(needs.plan.outputs.skip), 'libportal') || contains(steps.verify.outputs.missing, ' libportal ')) }}
