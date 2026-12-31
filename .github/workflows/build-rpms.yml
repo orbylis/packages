@@ -1648,6 +1648,10 @@ jobs:
         id: b-agent
         if: ${{ success() && (!contains(fromJSON(needs.plan.outputs.skip), 'agent') || contains(steps.verify.outputs.missing, ' agent ')) }}
         run: scripts/lane.sh build agent
+      - name: orby
+        id: b-orby
+        if: ${{ success() && (!contains(fromJSON(needs.plan.outputs.skip), 'orby') || contains(steps.verify.outputs.missing, ' orby ')) }}
+        run: scripts/lane.sh build orby
       - name: debuginfod
         id: b-debuginfod
         if: ${{ success() && (!contains(fromJSON(needs.plan.outputs.skip), 'debuginfod') || contains(steps.verify.outputs.missing, ' debuginfod ')) }}

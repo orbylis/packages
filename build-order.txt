@@ -155,6 +155,7 @@ settings-pairing
 panel-models
 panel-agents
 agent
+orby
 debuginfod
 home-migrate
 migrate

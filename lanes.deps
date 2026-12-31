@@ -134,6 +134,7 @@ settings-pairing: glib2 granite settings
 panel-models: desktop-file-utils glib2 granite wingpanel
 panel-agents: desktop-file-utils glib2 granite wingpanel
 agent: desktop-file-utils glib2 granite
+orby: desktop-file-utils evolution-data-server glib2 granite marble sherpa-onnx
 rust-macaddr: 
 rust-bluer: rust-macaddr
 rust-bluez-generated: 
