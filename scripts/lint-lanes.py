@@ -33,9 +33,9 @@ def clo(n, stack=()):
     return closure[n]
 for n in lanes: clo(n)
 # local-build.sh only rebuilds a package for dependencies built before it, so one listed before its dependency silently
-# keeps its old build when that changes. These predate the check (glib2 is a deliberate loop).
-LATE_OK = {("glib2", "desktop-file-utils"), ("default-settings", "accountsservice"), ("mutter", "gnome-settings-daemon"),
-           ("malcontent", "flatpak")}
+# keeps its old build when that changes. These two are loops, which no order satisfies: glib2 and desktop-file-utils,
+# and malcontent and flatpak, build against each other.
+LATE_OK = {("glib2", "desktop-file-utils"), ("malcontent", "flatpak")}
 for l in rd("lanes.deps"):
     p, _, ds = l.partition(":")
     for d in ds.split():

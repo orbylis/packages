@@ -264,6 +264,10 @@ jobs:
         id: b-accountsservice
         if: ${{ success() && (!contains(fromJSON(needs.plan.outputs.skip), 'accountsservice') || contains(steps.verify.outputs.missing, ' accountsservice ')) }}
         run: scripts/lane.sh build accountsservice
+      - name: gnome-settings-daemon
+        id: b-gnome-settings-daemon
+        if: ${{ success() && (!contains(fromJSON(needs.plan.outputs.skip), 'gnome-settings-daemon') || contains(steps.verify.outputs.missing, ' gnome-settings-daemon ')) }}
+        run: scripts/lane.sh build gnome-settings-daemon
       - name: plymouth
         id: b-plymouth
         if: ${{ success() && (!contains(fromJSON(needs.plan.outputs.skip), 'plymouth') || contains(steps.verify.outputs.missing, ' plymouth ')) }}
@@ -276,10 +280,6 @@ jobs:
         id: b-gnome-remote-desktop
         if: ${{ success() && (!contains(fromJSON(needs.plan.outputs.skip), 'gnome-remote-desktop') || contains(steps.verify.outputs.missing, ' gnome-remote-desktop ')) }}
         run: scripts/lane.sh build gnome-remote-desktop
-      - name: gnome-settings-daemon
-        id: b-gnome-settings-daemon
-        if: ${{ success() && (!contains(fromJSON(needs.plan.outputs.skip), 'gnome-settings-daemon') || contains(steps.verify.outputs.missing, ' gnome-settings-daemon ')) }}
-        run: scripts/lane.sh build gnome-settings-daemon
       - name: rust-oo7
         id: b-rust-oo7
         if: ${{ success() && (!contains(fromJSON(needs.plan.outputs.skip), 'rust-oo7') || contains(steps.verify.outputs.missing, ' rust-oo7 ')) }}
