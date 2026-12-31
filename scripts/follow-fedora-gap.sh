@@ -9,7 +9,7 @@
 # Exit status: 0 nothing to do or switched to Rawhide, 4 stable Fedora has caught up, 1 anything else.
 set -euo pipefail
 name=${1:?package name, e.g. rust-rtrb}
-[[ $name =~ ^[a-z0-9-]+$ ]] || { echo "refusing odd name: $name" >&2; exit 1; }
+[[ $name =~ ^[a-z0-9][a-z0-9._-]*$ ]] || { echo "refusing odd name: $name" >&2; exit 1; }
 here=$(cd "$(dirname "$0")/.." && pwd)
 dir=$here/specs/orbylis-$name
 package=$(sed -n 's/^package=//p' "$dir/FEDORA-GAP")

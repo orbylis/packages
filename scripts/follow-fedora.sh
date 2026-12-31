@@ -7,7 +7,7 @@
 # Exit status: 0 updated or already current, 3 the version is outside the accepted series, 1 anything else.
 set -euo pipefail
 name=${1:?package name, e.g. accountsservice}
-[[ $name =~ ^[a-z0-9-]+$ ]] || { echo "refusing odd name: $name" >&2; exit 1; }
+[[ $name =~ ^[a-z0-9][a-z0-9._-]*$ ]] || { echo "refusing odd name: $name" >&2; exit 1; }
 here=$(cd "$(dirname "$0")/.." && pwd)
 dir=$here/specs/orbylis-$name
 package=$(sed -n 's/^package=//p' "$dir/FEDORA")

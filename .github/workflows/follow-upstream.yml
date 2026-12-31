@@ -27,6 +27,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # A followed package can need others of ours to build (ctranslate2 needs cccl), which Fedora does not have: each
+      # build below starts from a copy of the published repo
+      - name: Fetch the published repo
+        run: |
+          podman create --name published ghcr.io/orbylis/orbylis-repo:latest true
+          podman cp published:/repo "$RUNNER_TEMP/published"
+          podman rm published
+          podman rmi ghcr.io/orbylis/orbylis-repo:latest
+
       - name: Update, build and commit each package
         run: |
           git config user.name "orbylis-desktop-dispatch[bot]"
@@ -40,6 +49,10 @@ jobs:
             local name=$1 dir=specs/orbylis-$1 version
             [ -n "$(git status --porcelain -- "$dir")" ] || return 0
             version=$(sed -n 's/^Version:[[:space:]]*//p' "$dir/orbylis-$name.spec")
+            # Without its done marker the package is always built, never skipped as already published
+            mkdir -p "$RUNNER_TEMP/$name"
+            cp -al "$RUNNER_TEMP/published" "$RUNNER_TEMP/$name/repo"
+            rm -f "$RUNNER_TEMP/$name/repo/.done-$name"
             if ONLY="$name" scripts/local-build.sh "$RUNNER_TEMP/$name" | tee build.log && grep -q "^OK   $name" build.log; then
               git add -A -- "$dir"
               git commit -m "feat($name): follow $2 release $version" -- "$dir"

@@ -12,7 +12,7 @@
 # Exit status: 0 updated or already current, 1 anything else.
 set -euo pipefail
 name=${1:?package name, e.g. libcublas}
-[[ $name =~ ^[a-z0-9-]+$ ]] || { echo "refusing odd name: $name" >&2; exit 1; }
+[[ $name =~ ^[a-z0-9][a-z0-9._-]*$ ]] || { echo "refusing odd name: $name" >&2; exit 1; }
 here=$(cd "$(dirname "$0")/.." && pwd)
 dir=${SPECS_DIR:-$here/specs}/orbylis-$name
 repo=$(sed -n 's/^repo=//p' "$dir/NEGATIVO17")

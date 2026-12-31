@@ -7,7 +7,7 @@
 # Pre-releases and drafts don't count (GitHub's "latest release"). Needs gh. Changes nothing when already there.
 set -euo pipefail
 name=${1:?package name, e.g. zypak}
-[[ $name =~ ^[a-z0-9-]+$ ]] || { echo "refusing odd name: $name" >&2; exit 1; }
+[[ $name =~ ^[a-z0-9][a-z0-9._-]*$ ]] || { echo "refusing odd name: $name" >&2; exit 1; }
 cd "$(dirname "$0")/.."
 dir=specs/orbylis-$name
 spec=$dir/orbylis-$name.spec
