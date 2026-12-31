@@ -155,3 +155,4 @@ rust-serde_cbor_2:
 rust-snow: rust-chacha20poly1305 rust-curve25519-dalek5
 rust-pxp: rust-bluer rust-btleplug rust-serde-indexed rust-serde_cbor_2 rust-snow
 rust-libwebauthn: rust-btleplug rust-cosey rust-ctap-types rust-pxp rust-serde-indexed rust-serde_cbor_2
+migrate: flatpak glib2 granite mutter xdg-desktop-portal
