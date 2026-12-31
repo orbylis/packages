@@ -5,10 +5,10 @@ desktop-file-utils
 gstreamer1-plugins-base
 zypak
 granite7
-devices
 stylesheet
 qt-theme
 granite
+devices
 granite6
 marble
 zig

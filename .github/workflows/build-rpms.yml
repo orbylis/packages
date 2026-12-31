@@ -220,10 +220,6 @@ jobs:
         id: b-granite7
         if: ${{ success() && (!contains(fromJSON(needs.plan.outputs.skip), 'granite7') || contains(steps.verify.outputs.missing, ' granite7 ')) }}
         run: scripts/lane.sh build granite7
-      - name: devices
-        id: b-devices
-        if: ${{ success() && (!contains(fromJSON(needs.plan.outputs.skip), 'devices') || contains(steps.verify.outputs.missing, ' devices ')) }}
-        run: scripts/lane.sh build devices
       - name: stylesheet
         id: b-stylesheet
         if: ${{ success() && (!contains(fromJSON(needs.plan.outputs.skip), 'stylesheet') || contains(steps.verify.outputs.missing, ' stylesheet ')) }}
@@ -236,6 +232,10 @@ jobs:
         id: b-granite
         if: ${{ success() && (!contains(fromJSON(needs.plan.outputs.skip), 'granite') || contains(steps.verify.outputs.missing, ' granite ')) }}
         run: scripts/lane.sh build granite
+      - name: devices
+        id: b-devices
+        if: ${{ success() && (!contains(fromJSON(needs.plan.outputs.skip), 'devices') || contains(steps.verify.outputs.missing, ' devices ')) }}
+        run: scripts/lane.sh build devices
       - name: granite6
         id: b-granite6
         if: ${{ success() && (!contains(fromJSON(needs.plan.outputs.skip), 'granite6') || contains(steps.verify.outputs.missing, ' granite6 ')) }}

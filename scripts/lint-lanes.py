@@ -32,6 +32,15 @@ def clo(n, stack=()):
         closure[n] = s
     return closure[n]
 for n in lanes: clo(n)
+# local-build.sh only rebuilds a package for dependencies built before it, so one listed before its dependency silently
+# keeps its old build when that changes. These predate the check (glib2 is a deliberate loop).
+LATE_OK = {("glib2", "desktop-file-utils"), ("default-settings", "accountsservice"), ("mutter", "gnome-settings-daemon"),
+           ("malcontent", "flatpak")}
+for l in rd("lanes.deps"):
+    p, _, ds = l.partition(":")
+    for d in ds.split():
+        if p in pos and d in pos and pos[d] > pos[p] and (p, d) not in LATE_OK:
+            errors.append(f"{p} is listed before {d} in build-order.txt, but builds against it")
 for l in rd("lanes.deps"):
     p, _, ds = l.partition(":")
     for d in ds.split():
