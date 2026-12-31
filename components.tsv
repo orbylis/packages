@@ -38,7 +38,7 @@ settings-sound	8.0.3	27.0-12
 settings-system	8.2.3	27.0-19
 settings-useraccounts	9.0.0	27.0-16
 settings-power	9.0.0	27.0-14
-settings-keyboard	9.0.0	27.0-21
+settings-keyboard	9.0.0	27.0-22
 settings-applications	8.3.1	27.0-18
 settings-bluetooth	8.0.1	27.0-11
 settings-mouse-touchpad	9.0.0	27.0-10
@@ -85,7 +85,7 @@ settings-ai	27.0	27.0-20
 settings-pairing	27.0	27.0-9
 panel-models	27.0	27.0-9
 panel-agents	27.0	27.0-11
-agent	27.0	27.0-17
+agent	27.0	27.0-18
 debuginfod	27.0	27.0-10
 home-migrate	27.0	27.0-6
 migrate	27.0	27.0-7
