@@ -18,7 +18,7 @@
 
 Name:    xdg-desktop-portal
 Version: 1.22.2
-Release:        1.orbylis1%{?dist}
+Release:        1.orbylis2%{?dist}
 Summary: Portal frontend service to flatpak
 
 # doc/website is CC0-1.0 but it is not included in rpm
@@ -26,6 +26,7 @@ License: LGPL-2.1-or-later
 URL:     https://github.com/flatpak/xdg-desktop-portal/
 Source0: https://github.com/flatpak/xdg-desktop-portal/releases/download/%{version}/%{name}-%{version}.tar.xz
 Patch:          orbylis-credential-portal.patch
+Patch:          orbylis-openuri-host-doc-path.patch
 
 BuildRequires: gcc
 BuildRequires: gettext
@@ -151,6 +152,9 @@ install -dm 755 %{buildroot}/%{_datadir}/xdg-desktop-portal/portals
 
 
 %changelog
+* Thu Dec 31 2026 Orbylis Desktop <noreply@orbylis.invalid> - 1.22.2-1.orbylis2
+- OpenURI: Flatpak apps open local files again (flatpak/xdg-desktop-portal#2276)
+
 * Fri Dec 25 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 1.22.2-1.oculus1
 - Rebuild of Fedora's xdg-desktop-portal 1.22.2-1
 

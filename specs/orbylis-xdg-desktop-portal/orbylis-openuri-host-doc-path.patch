@@ -1,0 +1,114 @@
+OpenURI: launch Flatpak apps with the document's host path
+
+xdg-desktop-portal 1.22.2 hands the app it launches the path
+/run/flatpak/doc/<id>/<name>. The launch is the host's `flatpak run
+--file-forwarding`, which cannot open a path that only exists inside a
+sandbox, so no local file opens in a Flatpak app (Mail attachments, for
+one): "error: Failed to open ‘/run/flatpak/doc/...’".
+
+Sandboxed callers (file chooser, screenshot, account) keep the
+/run/flatpak/doc paths that 1.22.2 gives them.
+
+Upstream: https://github.com/flatpak/xdg-desktop-portal/issues/2276
+Remove when: the version we rebuild fixes that issue.
+
+---
+diff --git a/src/open-uri.c b/src/open-uri.c
+index 79e36f77..20dbf228 100644
+--- a/src/open-uri.c
++++ b/src/open-uri.c
+@@ -260,7 +260,9 @@ launch_application_with_uri (XdpContext *xdp_context,
+       if (writable)
+         flags |= XDP_DOCUMENT_FLAG_WRITABLE;
+ 
+-      ruri = xdp_register_document (uri, app_id, info, flags, &local_error);
++      /* No app info: this path goes to the host's `flatpak run`, which forwards it
++       * into the sandbox itself and cannot open /run/flatpak/doc */
++      ruri = xdp_register_document (uri, app_id, NULL, flags, &local_error);
+       if (ruri == NULL)
+         {
+           g_warning ("Error registering %s for %s: %s", uri, app_id, local_error->message);
+diff --git a/src/xdp-utils.c b/src/xdp-utils.c
+index 456eea1b..cd89cca6 100644
+--- a/src/xdp-utils.c
++++ b/src/xdp-utils.c
+@@ -1582,13 +1582,15 @@ xdp_desktop_app_info_is_sandboxed (GDesktopAppInfo *info)
+ char *
+ xdp_desktop_app_info_get_doc_mountpoint (GDesktopAppInfo *info)
+ {
+-  {
+-    g_autofree char *flatpak_id =
+-      g_desktop_app_info_get_string (info, "X-Flatpak");
++  /* NULL: the path is for a process on the host */
++  if (info != NULL)
++    {
++      g_autofree char *flatpak_id =
++        g_desktop_app_info_get_string (info, "X-Flatpak");
+ 
+-    if (flatpak_id && *flatpak_id)
+-      return g_build_filename ("/run/flatpak/doc", NULL);
+-  }
++      if (flatpak_id && *flatpak_id)
++        return g_build_filename ("/run/flatpak/doc", NULL);
++    }
+ 
+   return g_build_filename (g_get_user_runtime_dir (), "doc", NULL);
+ }
+diff --git a/tests/test_openuri.py b/tests/test_openuri.py
+index 686df1bf..dce6169e 100644
+--- a/tests/test_openuri.py
++++ b/tests/test_openuri.py
+@@ -377,6 +377,53 @@ class TestOpenURI:
+             == "org.freedesktop.portal.Error.InvalidArgument"
+         )
+ 
++    # A Flatpak app is launched by the host's `flatpak run`, which can only open
++    # a document by its host path, not by /run/flatpak/doc
++    @pytest.mark.parametrize(
++        "xdg_data_home_files",
++        (
++            {
++                "applications/furrfix.desktop": furrfix_desktop.replace(
++                    b"Exec=true %u",
++                    b"""Exec=sh -c 'printf %%s "$0" > "$HOME/launched"' %f\nX-Flatpak=org.example.Furrfix""",
++                ),
++                "applications/mimeinfo.cache": b"[MIME Cache]\ntext/plain=furrfix.desktop;\n",
++            },
++        ),
++    )
++    # The portal's PATH only has what the test asks for
++    @pytest.mark.parametrize("xdp_available_executables", (["true", "bwrap", "sh"],))
++    def test_openfile_flatpak_target_path(
++        self, xdg_document_portal, portals, dbus_con, xdp_app_info
++    ):
++        openuri_intf = xdp.get_portal_iface(dbus_con, "OpenURI")
++        documents_intf = xdp.get_document_portal_iface(dbus_con)
++        mountpoint = xdp_doc.get_mountpoint(documents_intf)
++        # A saved choice, so that the app is launched without the chooser
++        xdp.get_permission_store_iface(dbus_con).SetPermission(
++            "desktop-used-apps",
++            True,
++            "text/plain",
++            xdp_app_info.app_id,
++            ["furrfix", "3", "3"],
++        )
++
++        file_path = Path.home() / "openuri_mock_file"
++        file_path.write_text("openuri_mock_file")
++        with open(file_path) as f:
++            request = xdp.Request(dbus_con, openuri_intf)
++            response = request.call(
++                "OpenFile", parent_window="", fd=f.fileno(), options={}
++            )
++        assert response
++        assert response.response == 0
++
++        launched = Path.home() / "launched"
++        xdp.wait_for(lambda: launched.exists() and launched.read_text() != "")
++        path = Path(launched.read_text())
++        assert path.is_relative_to(mountpoint)
++        assert path.read_text() == "openuri_mock_file"
++
+     # tests mapping from
+     # /run/user/1000/doc/_id_/openuri-test -> /home/user/openuri-test
+     @pytest.mark.parametrize(
