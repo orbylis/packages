@@ -1,8 +1,8 @@
 # CTranslate2: the inference engine behind faster-whisper (Myna's Whisper engine). Fedora does not ship it.
 # One build serves every PC: the CUDA kernels are in it, and cuBLAS is loaded at run time (CUDA_DYNAMIC_LOADING), so a PC
 # without an NVIDIA GPU never needs it. The lines below are kept by scripts/follow-upstream-release.sh.
-%global tag v4.9.4
-%global commit b2dc7a95117021d02025914bc5d98c4692e385e5
+%global tag v4.9.5
+%global commit 9682411cc1fe1251617838ea02e70fa91112159b
 # git submodule third_party/cpu_features
 # submodule-path: cpufeatures third_party/cpu_features
 %global cpufeatures_commit 8a494eb1e158ec2050e5f699a504fbc9b896a43b
@@ -11,7 +11,7 @@
 %global cuda_archs 75-real;86-real;89-real;120-real;120-virtual
 
 Name:           ctranslate2
-Version:        4.9.4
+Version:        4.9.5
 Release:        1.orbylis1%{?dist}
 Summary:        Fast inference engine for Transformer models
 License:        MIT AND BSD-3-Clause AND Apache-2.0
@@ -110,5 +110,8 @@ find %{buildroot}%{python3_sitearch} -name '*.so' -exec patchelf --remove-rpath 
 %{_bindir}/ct2-*
 
 %changelog
+* Thu Dec 31 2026 Orbylis Desktop <noreply@orbylis-desktop.invalid> - 4.9.5-1.orbylis1
+- Follow upstream release v4.9.5
+
 * Tue Dec 22 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 4.9.4-1.oculus1
 - Initial package: the Whisper engine for Myna's CPU and CUDA paths
