@@ -3,7 +3,7 @@ pantheon-wayland	9.0.0	9.0.0-4
 gala	9.0.0	27.0-55
 wingpanel	9.0.0	27.0-31
 dock	9.0.0	27.0-22
-greeter	8.1.2	27.0-26
+greeter	8.1.2	27.0-27
 session-settings	8.1.0	27.0-16
 settings-daemon	9.0.0	27.0-38
 settings	9.0.0	27.0-14
@@ -20,7 +20,7 @@ pantheon-agent-polkit	8.1.0	27.0-12
 portals	8.3.0	27.0-22
 notifications	8.1.2	27.0-16
 quick-settings	1.4.0	27.0-21
-onboarding	8.1.0	27.0-14
+onboarding	8.1.0	27.0-15
 panel-bluetooth	9.0.0	27.0-7
 panel-datetime	9.0.0	27.0-14
 panel-keyboard	9.0.0	27.0-12
@@ -42,15 +42,15 @@ settings-keyboard	9.0.0	27.0-21
 settings-applications	8.3.1	27.0-18
 settings-bluetooth	8.0.1	27.0-11
 settings-mouse-touchpad	9.0.0	27.0-10
-settings-security-privacy	8.0.3	27.0-18
+settings-security-privacy	8.0.3	27.0-19
 settings-locale	8.0.4	27.0-10
 settings-datetime	9.0.0	27.0-13
 bluetooth-daemon	8.0.0	27.0-11
-granite	9.0.0	9.0.0-23	granite
+granite	9.0.0	9.0.0-24	granite
 settings-screentime-limits	8.0.2	27.0-17
 appcenter	8.5.0	27.0-30
 granite6	6.3.0	6.3.0-3	granite
-installer	9.0.0	27.0-18
+installer	9.0.0	27.0-19
 initial-setup	8.0.1	27.0-15
 sideload	6.3.1	27.0-12
 settings-notifications	8.0.1	27.0-12
