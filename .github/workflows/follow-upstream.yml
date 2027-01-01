@@ -1,8 +1,12 @@
 name: Follow upstream releases
 
 # Packages with a specs/orbylis-<name>/UPSTREAM file follow that project's releases by themselves, and packages with a
-# RAWHIDE file follow Fedora Rawhide's source package, and packages with a FEDORA file follow the Fedora we ship. A new release is built
-# first and committed only when it builds, so a release that doesn't can't hold up other packages.
+# RAWHIDE file follow Fedora Rawhide's source package, and packages with a FEDORA file follow the Fedora we ship. A new
+# release is built first and offered as a pull request only when it builds: nothing from upstream is committed, signed or
+# shipped before someone has read it.
+#
+# Two jobs, so that upstream's code never runs beside anything that can publish: "build" can only read, and "propose"
+# runs only our own scripts on what "build" produced.
 on:
   schedule:
     # Ahead of the Flatpak remote's daily run, which rebuilds the runtimes from orbylis-repo
@@ -13,22 +17,20 @@ concurrency:
   group: follow-upstream
   cancel-in-progress: false
 
+permissions: {}
+
 jobs:
-  follow:
+  build:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    environment: publish
-    # A followed rebuild such as mutter takes a while to build before it is committed
+    # A followed rebuild such as mutter takes a while to build
     timeout-minutes: 300
     permissions:
-      contents: write
-      actions: write
-      issues: write
-    env:
-      GH_TOKEN: ${{ github.token }}
+      contents: read
     steps:
       - uses: actions/checkout@v4
         with:
-          ssh-key: ${{ secrets.ORBYLIS_DEPLOY_KEY }}
+          persist-credentials: false
 
       # A followed package can need others of ours to build (ctranslate2 needs cccl), which Fedora does not have: each
       # build below starts from a copy of the published repo
@@ -39,95 +41,39 @@ jobs:
           podman rm published
           podman rmi ghcr.io/orbylis/orbylis-repo:latest
 
-      - name: Update, build and commit each package
-        run: |
-          git config user.name "orbylis-desktop-dispatch[bot]"
-          git config user.email "noreply@orbylis.org"
-          changed=0 failed=0
-          issue() { # title body
-            gh issue list --state all --search "\"$1\" in:title" --json title --jq '.[].title' | grep -qxF "$1" \
-              || gh issue create --title "$1" --body "$2 Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-          }
-          publish() { # name what: build the changed spec and commit it only if it builds
-            local name=$1 dir=specs/orbylis-$1 version
-            [ -n "$(git status --porcelain -- "$dir")" ] || return 0
-            version=$(sed -n 's/^Version:[[:space:]]*//p' "$dir/orbylis-$name.spec")
-            # Without its done marker the package is always built, never skipped as already published
-            mkdir -p "$RUNNER_TEMP/$name"
-            cp -al "$RUNNER_TEMP/published" "$RUNNER_TEMP/$name/repo"
-            rm -f "$RUNNER_TEMP/$name/repo/.done-$name"
-            if ONLY="$name" scripts/local-build.sh "$RUNNER_TEMP/$name" | tee build.log && grep -q "^OK   $name" build.log; then
-              git add -A -- "$dir"
-              git commit -m "feat($name): follow $2 release $version" -m "[skip ci]" -- "$dir"
-              changed=1
-            else
-              git checkout -- "$dir"
-              git clean -fdq -- "$dir"
-              issue "$name $version does not build" "The new release stays unpackaged; the previous one is still published."
-              failed=1
-            fi
-          }
-          # A spec we take from upstream that someone edited by hand, with the edit not in its spec-overlay.diff, would lose the
-          # edit at the next follow. Say so now, once per package; the follow below still runs
-          git fetch --quiet --unshallow 2>/dev/null || true
-          while IFS=$'\t' read -r name sha subject; do
-            [ -n "$name" ] || continue
-            issue "$name: a hand edit of the spec is not in spec-overlay.diff" "Commit $sha ($subject) changed specs/orbylis-$name/orbylis-$name.spec after the last follow. The next follow replaces the spec and drops that edit. Put it in specs/orbylis-$name/spec-overlay.diff (scripts/apply-spec-overlay.sh, README)."
-          done < <(python3 scripts/check-followed-edits.py)
-          for marker in specs/*/UPSTREAM; do
-            dir=$(dirname "$marker") name=${dir#specs/orbylis-}
-            scripts/follow-upstream-release.sh "$name" || { failed=1; continue; }
-            publish "$name" upstream
-          done
-          # Packages we take from Fedora Rawhide ahead of the Fedora we ship
-          for marker in specs/*/RAWHIDE; do
-            dir=$(dirname "$marker") name=${dir#specs/orbylis-} status=0
-            scripts/follow-rawhide.sh "$name" || status=$?
-            case $status in
-              0) publish "$name" Rawhide ;;
-              3) issue "$name: Rawhide has moved past the accepted series" "Decide whether to add the new series to specs/orbylis-$name/RAWHIDE." ;;
-              4) issue "$name: Fedora has caught up, drop our rebuild" "Remove specs/orbylis-$name, its build-order.txt line and its use in os-image and flatpak-remote." ;;
-              *) failed=1 ;;
-            esac
-          done
-          # Patched rebuilds that stay on the Fedora we ship: its updates arrive by themselves, our patches are kept
-          for marker in specs/*/FEDORA; do
-            dir=$(dirname "$marker") name=${dir#specs/orbylis-}
-            scripts/follow-fedora.sh "$name" || { failed=1; continue; }
-            publish "$name" Fedora
-          done
-          # Packages we rebuild from negativo17's GitHub specs (NVIDIA components Fedora does not ship), so that no build
-          # depends on negativo17.org
-          for marker in specs/*/NEGATIVO17; do
-            dir=$(dirname "$marker") name=${dir#specs/orbylis-}
-            scripts/follow-negativo17.sh "$name" || { failed=1; continue; }
-            publish "$name" negativo17
-          done
-          # Packages we build only because Fedora does not ship them yet (FEDORA-GAP): switch to Rawhide's when it arrives,
-          # drop ours when the Fedora we ship has it
-          for marker in specs/*/FEDORA-GAP; do
-            dir=$(dirname "$marker") name=${dir#specs/orbylis-} status=0
-            scripts/follow-fedora-gap.sh "$name" || status=$?
-            case $status in
-              0) publish "$name" Rawhide ;;
-              4) issue "$name: Fedora has caught up, drop our package" "Remove specs/orbylis-$name and its build-order.txt line, so the Fedora package is used." ;;
-              *) failed=1 ;;
-            esac
-          done
-          # Qt's private interfaces change with every Qt: what is built against them is rebuilt for the new one
-          if scripts/follow-qt.sh; then
-            if [ -n "$(git status --porcelain -- qt-version)" ]; then
-              git commit -m "build: rebuild for Qt $(cat qt-version)" -m "[skip ci]" -- qt-version
-              changed=1
-            fi
-          else
-            failed=1
-          fi
-          if [ "$changed" = 1 ]; then
-            # main can move while the packages build
-            git pull --rebase
-            git push
-            # A push made with the workflow's token starts no workflow by itself
-            gh workflow run build-rpms.yml
-          fi
-          [ "$failed" = 0 ]
+      # The token only reads (release listings); follow-all.sh keeps it from the builds
+      - name: Follow and build each package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/follow-all.sh "$RUNNER_TEMP/published" "$RUNNER_TEMP/build" "$RUNNER_TEMP/proposals"
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: proposals
+          path: ${{ runner.temp }}/proposals
+          if-no-files-found: ignore
+
+  propose:
+    needs: build
+    # What built is offered even when something else did not
+    if: ${{ !cancelled() && needs.build.result != 'skipped' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: proposals
+          path: ${{ runner.temp }}/proposals
+
+      - name: Open the pull requests and issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/open-follow-prs.sh "$RUNNER_TEMP/proposals"

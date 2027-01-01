@@ -56,7 +56,8 @@ def main():
         # Newest first; stop at the bot's last follow
         for line in git("log", "--format=%H%x09%an%x09%s", "--", spec).splitlines():
             sha, author, subject = line.split("\t", 2)
-            if author == BOT:
+            # A follow merged as a squash has the merger's or the workflow's author, but keeps the bot's subject
+            if author == BOT or subject.startswith(f"feat({d.removeprefix('orbylis-')}): follow "):
                 break
             if not edits_beyond_release(sha, spec):
                 continue

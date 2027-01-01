@@ -31,7 +31,7 @@ name: Build RPMs
 on:
   push:
     branches: [main, "orbylis/release/**"]
-    paths: ["specs/**", "components.tsv", "build-order.txt", "lanes.tsv", "lanes.deps", "scripts/**", "signing/**", "Containerfile.repo", ".github/workflows/build-rpms.yml"]
+    paths: ["specs/**", "components.tsv", "build-order.txt", "lanes.tsv", "lanes.deps", "qt-version", "scripts/**", "signing/**", "Containerfile.repo", ".github/workflows/build-rpms.yml"]
   pull_request:
   # The components' CI starts a run with workflow_dispatch and `repo` (orbylis/docs release-pipeline.md).
   # repository_dispatch is what they sent before: remove it once every sender has moved.
