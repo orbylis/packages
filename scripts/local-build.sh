@@ -126,7 +126,9 @@ while read -r n; do
         && git -C ~/src archive --prefix="$nv/" -o ~/rpmbuild/SOURCES/"$nv".tar.gz HEAD; } >> $L 2>&1 \
       || { echo "FAIL(source) $n"; continue; }
     { echo "== downloading the extra sources of $n"; spectool -g -C ~/rpmbuild/SOURCES $spec; } >> $L 2>&1   # Source1...: Source0 is the archive above
-    stale="/out/repo/orbylis-$n-[0-9]*.rpm /out/repo/orbylis-$n-devel-[0-9]*.rpm /out/repo/orbylis-$n-debug*.rpm"
+    # The packages the spec names: not all of them are called orbylis-<component>-* (libghostty-gtk)
+    stale=$(rpmspec -q --qf "%{name}\n" --rpms $spec 2>/dev/null | sort -u | while read -r p; do echo "/out/repo/$p-[0-9]*.rpm"; done | tr "\n" " ")
+    stale="$stale /out/repo/orbylis-$n-[0-9]*.rpm /out/repo/orbylis-$n-devel-[0-9]*.rpm /out/repo/orbylis-$n-debug*.rpm"
   elif [ -f /pk/specs/orbylis-$n/LOCAL ]; then   # LOCAL lists the binary packages this spec produces, one per line
     for p in $(cat /pk/specs/orbylis-$n/LOCAL); do stale="$stale /out/repo/$p-[0-9]*.rpm"; done
     cp -r /pk/specs/orbylis-$n/. ~/rpmbuild/SOURCES/
