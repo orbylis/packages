@@ -3,7 +3,7 @@ pantheon-wayland	9.0.0	9.0.0-4
 gala	9.0.0	27.0-57
 wingpanel	9.0.0	27.0-32
 dock	9.0.0	27.0-22
-greeter	8.1.2	27.0-27
+greeter	8.1.2	27.0-28
 session-settings	8.1.0	27.0-17
 settings-daemon	9.0.0	27.0-38
 settings	9.0.0	27.0-14
@@ -16,7 +16,7 @@ icons	9.0.0	27.0-10
 sound-theme	1.1.0	27.0-4
 wallpapers	8.0.0	27.0-8
 default-settings	8.1.1	27.0-12
-pantheon-agent-polkit	8.1.0	27.0-12
+pantheon-agent-polkit	8.1.0	27.0-13
 portals	8.3.0	27.0-23
 notifications	8.1.2	27.0-16
 quick-settings	1.4.0	27.0-21
@@ -51,7 +51,7 @@ settings-screentime-limits	8.0.2	27.0-17
 appcenter	8.5.0	27.0-30
 granite6	6.3.0	6.3.0-3	granite
 installer	9.0.0	27.0-19
-initial-setup	8.0.1	27.0-16
+initial-setup	8.0.1	27.0-17
 sideload	6.3.1	27.0-12
 settings-notifications	8.0.1	27.0-12
 settings-onlineaccounts	8.0.2	27.0-12
