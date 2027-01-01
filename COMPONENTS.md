@@ -3,4 +3,4 @@
 | migrate | | 27.0-7 | moves a computer and its people from Oculus Desktop, and its upgrade screen; downstream only |
 | settings-vr | | 27.0-4 | the VR Headset page of System Settings (PC VR streaming); downstream only |
 | online-accounts | GNOME 3.58.1 | 27.0-4 | GNOME Online Accounts with Orbylis Desktop accounts; replaces Fedora's gnome-online-accounts |
-| libghostty-gtk | libghostty-gtk d5e4683 | 0.1.0-3 | the terminal widget of Terminal and Code; fork of arsfeld/libghostty-gtk |
+| libghostty-gtk | libghostty-gtk d5e4683 | 0.1.0-4 | the terminal widget of Terminal and Code; fork of arsfeld/libghostty-gtk |
