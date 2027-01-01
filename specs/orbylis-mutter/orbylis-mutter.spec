@@ -27,7 +27,7 @@
 
 Name:          mutter
 Version:       51.2
-Release:       1.orbylis10%{?dist}
+Release:       1.orbylis11%{?dist}
 Summary:       Window and compositing manager based on Clutter
 
 # Automatically converted from old format: GPLv2+ - review is highly recommended.
@@ -60,6 +60,8 @@ Patch10:       0011-orbylis-panel-plugin-clipboard.patch
 Patch11:       0012-orbylis-layer-popup-placement.patch
 # Orbylis Desktop: X11 title bars follow the dark style.
 Patch12:       0013-orbylis-frames-dark-style.patch
+# Orbylis Desktop: virtual monitors can be HDR and be recorded in 10-bit BT.2020 PQ, for remote control.
+Patch13:       0014-orbylis-virtual-monitor-hdr.patch
 Source0:       http://download.gnome.org/sources/%{name}/%{gnome_major_version}/%{name}-%{gnome_tarball_version}.tar.xz
 
 %gnome_check_version
@@ -248,6 +250,9 @@ Viewer for nested mutter instances.
 %{_libexecdir}/mutter-devkit
 
 %changelog
+* Thu Dec 31 2026 Orbylis Desktop <noreply@orbylis.invalid> - 51.2-1.orbylis11
+- Virtual monitors can be switched to HDR and recorded in 10-bit
+
 * Mon Dec 28 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 51.2-1.oculus10
 - Let sandboxed apps keep their panel indicator above the panel
 

@@ -1,0 +1,307 @@
+From: Justin Haygood
+Subject: [PATCH] screen-cast: let a virtual monitor be HDR, and be recorded as such
+
+Orbylis remote control sends an HDR picture to a viewer with an HDR screen. A virtual monitor now says it takes BT.2020
+and PQ, so it can be switched to the bt2100 colour mode, and its screen cast offers 10-bit formats in BT.2020 PQ after
+the 8-bit ones. A consumer that asks for colours other than the view's gets the picture converted.
+
+Downstream only. A consumer of a virtual monitor's screen cast should name the formats it can read.
+
+diff --git a/src/backends/meta-stream-source-virtual.c b/src/backends/meta-stream-source-virtual.c
+index d972133..38a91a3 100644
+--- a/src/backends/meta-stream-source-virtual.c
++++ b/src/backends/meta-stream-source-virtual.c
+@@ -76,6 +76,14 @@ struct _MetaStreamSourceVirtual
+ 
+   gulong monitors_changed_handler_id;
+ 
++  GArray *formats;
++  /* For a consumer that wants other colors than the view is painted in */
++  CoglPipeline *convert_pipeline;
++  ClutterColorState *convert_from;
++  ClutterColorState *convert_to;
++  CoglTexture *convert_texture;
++  CoglFramebuffer *readback;
++
+   MetaStreamFrameClockDriver *driver;
+ };
+ 
+@@ -382,6 +390,127 @@ meta_stream_source_virtual_disable (MetaStreamSource *source)
+                           cursor_tracker);
+ }
+ 
++static void
++clear_format (MetaStreamFormat *format)
++{
++  g_clear_object (&format->color_state);
++}
++
++/* 8 bits as before, and 10 bits of BT.2100 PQ for a consumer that asks for it */
++static const MetaStreamFormat *
++meta_stream_source_virtual_get_formats (MetaStreamSource *source)
++{
++  MetaStreamSourceVirtual *source_virtual =
++    META_STREAM_SOURCE_VIRTUAL (source);
++  MetaBackend *backend = backend_from_source (source);
++  ClutterContext *clutter_context =
++    meta_backend_get_clutter_context (backend);
++  const CoglPixelFormat basic_formats[] = {
++    COGL_PIXEL_FORMAT_BGRX_8888,
++    COGL_PIXEL_FORMAT_BGRA_8888_PRE,
++  };
++  const CoglPixelFormat hdr_formats[] = {
++    COGL_PIXEL_FORMAT_XRGB_2101010,
++    COGL_PIXEL_FORMAT_XBGR_2101010,
++  };
++  int i;
++
++  if (source_virtual->formats)
++    return (const MetaStreamFormat *) source_virtual->formats->data;
++
++  source_virtual->formats = g_array_new (TRUE, TRUE, sizeof (MetaStreamFormat));
++  g_array_set_clear_func (source_virtual->formats,
++                          (GDestroyNotify) clear_format);
++
++  for (i = 0; i < G_N_ELEMENTS (basic_formats); i++)
++    {
++      MetaStreamFormat format = {
++        .format = basic_formats[i],
++      };
++
++      g_array_append_val (source_virtual->formats, format);
++    }
++
++  for (i = 0; i < G_N_ELEMENTS (hdr_formats); i++)
++    {
++      MetaStreamFormat format = {
++        .format = hdr_formats[i],
++        .color_state =
++          clutter_color_state_params_new (clutter_context,
++                                          CLUTTER_COLORSPACE_BT2020,
++                                          CLUTTER_TRANSFER_FUNCTION_PQ),
++      };
++
++      g_array_append_val (source_virtual->formats, format);
++    }
++
++  return (const MetaStreamFormat *) source_virtual->formats->data;
++}
++
++static gboolean
++needs_conversion (MetaStreamSource *source,
++                  ClutterStageView *view)
++{
++  ClutterColorState *wanted = meta_stream_source_get_color_state (source);
++
++  return wanted &&
++         !clutter_color_state_equals (wanted,
++                                      clutter_stage_view_get_color_state (view));
++}
++
++/* Draws the view's picture into framebuffer in the colors the consumer wants */
++static gboolean
++convert_view (MetaStreamSource  *source,
++              ClutterStageView  *view,
++              CoglFramebuffer   *framebuffer,
++              GError           **error)
++{
++  MetaStreamSourceVirtual *source_virtual =
++    META_STREAM_SOURCE_VIRTUAL (source);
++  CoglFramebuffer *view_framebuffer = clutter_stage_view_get_framebuffer (view);
++  ClutterColorState *from = clutter_stage_view_get_color_state (view);
++  ClutterColorState *to = meta_stream_source_get_color_state (source);
++  CoglTexture *texture;
++
++  if (!COGL_IS_OFFSCREEN (view_framebuffer))
++    {
++      g_set_error_literal (error, G_IO_ERROR, G_IO_ERROR_NOT_SUPPORTED,
++                           "The view has no texture to convert");
++      return FALSE;
++    }
++  texture = cogl_offscreen_get_texture (COGL_OFFSCREEN (view_framebuffer));
++
++  if (!source_virtual->convert_pipeline ||
++      source_virtual->convert_texture != texture ||
++      !clutter_color_state_equals (source_virtual->convert_from, from) ||
++      !clutter_color_state_equals (source_virtual->convert_to, to))
++    {
++      CoglContext *cogl_context =
++        cogl_framebuffer_get_context (view_framebuffer);
++      CoglPipeline *pipeline = cogl_pipeline_new (cogl_context);
++
++      cogl_pipeline_set_layer_texture (pipeline, 0, texture);
++      cogl_pipeline_set_layer_filters (pipeline, 0,
++                                       COGL_PIPELINE_FILTER_NEAREST,
++                                       COGL_PIPELINE_FILTER_NEAREST);
++      clutter_color_pipeline_shader_set_color_state (pipeline, from, to,
++                                                     CLUTTER_COLOR_STATE_TRANSFORM_OPAQUE);
++
++      g_clear_object (&source_virtual->convert_pipeline);
++      source_virtual->convert_pipeline = pipeline;
++      g_set_object (&source_virtual->convert_texture, texture);
++      g_set_object (&source_virtual->convert_from, from);
++      g_set_object (&source_virtual->convert_to, to);
++    }
++
++  cogl_framebuffer_draw_textured_rectangle (framebuffer,
++                                            source_virtual->convert_pipeline,
++                                            -1, 1, 1, -1,
++                                            0, 0, 1, 1);
++  cogl_framebuffer_flush (framebuffer);
++  return TRUE;
++}
++
+ static gboolean
+ meta_stream_source_virtual_record_to_buffer (MetaStreamSource      *source,
+                                              MetaStreamRecordFlag   flags,
+@@ -398,17 +527,67 @@ meta_stream_source_virtual_record_to_buffer (MetaStreamSource      *source,
+   MtkRectangle view_rect;
+   float scale;
+ 
++  CoglPixelFormat format = COGL_PIXEL_FORMAT_ARGB32_NATIVE;
++  CoglPixelFormat chosen;
++
+   view = view_from_source (source);
+   framebuffer = clutter_stage_view_get_onscreen (view);
+   scale = clutter_stage_view_get_scale (view);
+   clutter_stage_view_get_layout (view, &view_rect);
+ 
++  /* An 8 bit consumer of an SDR screen is read straight from the screen */
++  chosen = meta_stream_source_get_pixel_format (source);
++  if (chosen == COGL_PIXEL_FORMAT_XRGB_2101010 ||
++      chosen == COGL_PIXEL_FORMAT_XBGR_2101010 ||
++      needs_conversion (source, view))
++    {
++      MetaStreamSourceVirtual *source_virtual =
++        META_STREAM_SOURCE_VIRTUAL (source);
++      CoglContext *cogl_context = cogl_framebuffer_get_context (framebuffer);
++
++      if (chosen == COGL_PIXEL_FORMAT_XRGB_2101010 ||
++          chosen == COGL_PIXEL_FORMAT_XBGR_2101010)
++        format = chosen;
++
++      if (!source_virtual->readback ||
++          cogl_framebuffer_get_width (source_virtual->readback) != width ||
++          cogl_framebuffer_get_height (source_virtual->readback) != height ||
++          cogl_framebuffer_get_internal_format (source_virtual->readback) != format)
++        {
++          CoglOffscreen *offscreen;
++
++          g_clear_object (&source_virtual->readback);
++          offscreen = cogl_offscreen_new_from_formats (cogl_context,
++                                                       &format, 1,
++                                                       width, height,
++                                                       error);
++          if (!offscreen)
++            return FALSE;
++          source_virtual->readback = COGL_FRAMEBUFFER (offscreen);
++        }
++
++      if (needs_conversion (source, view))
++        {
++          if (!convert_view (source, view, source_virtual->readback, error))
++            return FALSE;
++        }
++      else if (!cogl_framebuffer_blit (clutter_stage_view_get_framebuffer (view),
++                                       source_virtual->readback,
++                                       0, 0, 0, 0,
++                                       width, height,
++                                       error))
++        {
++          return FALSE;
++        }
++      framebuffer = source_virtual->readback;
++    }
++
+   return meta_stream_source_paint_to_buffer (source,
+                                              NULL,
+                                              framebuffer,
+                                              &view_rect, scale,
+                                              width, height, stride, data,
+-                                             COGL_PIXEL_FORMAT_ARGB32_NATIVE,
++                                             format,
+                                              damage,
+                                              error);
+ }
+@@ -425,6 +604,9 @@ meta_stream_source_virtual_record_to_framebuffer (MetaStreamSource      *source,
+ 
+   view = view_from_source (source);
+   view_framebuffer = clutter_stage_view_get_framebuffer (view);
++  if (needs_conversion (source, view))
++    return convert_view (source, view, framebuffer, error);
++
+   if (damage ?
+       !cogl_framebuffer_blit_region (view_framebuffer,
+                                      framebuffer,
+@@ -919,6 +1101,12 @@ meta_stream_source_virtual_dispose (GObject *object)
+ 
+   update_frame_clock_driver (source_virtual, NULL);
+ 
++  g_clear_object (&source_virtual->convert_pipeline);
++  g_clear_object (&source_virtual->convert_texture);
++  g_clear_object (&source_virtual->convert_from);
++  g_clear_object (&source_virtual->convert_to);
++  g_clear_object (&source_virtual->readback);
++  g_clear_pointer (&source_virtual->formats, g_array_unref);
+   g_clear_signal_handler (&source_virtual->monitors_changed_handler_id,
+                           monitor_manager);
+ 
+@@ -943,6 +1131,8 @@ meta_stream_source_virtual_class_init (MetaStreamSourceVirtualClass *klass)
+   source_class->get_specs = meta_stream_source_virtual_get_specs;
+   source_class->enable = meta_stream_source_virtual_enable;
+   source_class->disable = meta_stream_source_virtual_disable;
++  source_class->get_formats =
++    meta_stream_source_virtual_get_formats;
+   source_class->record_to_buffer =
+     meta_stream_source_virtual_record_to_buffer;
+   source_class->record_to_framebuffer =
+diff --git a/src/backends/meta-stream-source.c b/src/backends/meta-stream-source.c
+index 0ced0e5..741e4c3 100644
+--- a/src/backends/meta-stream-source.c
++++ b/src/backends/meta-stream-source.c
+@@ -3472,3 +3472,18 @@ meta_stream_source_get_node_serial (MetaStreamSource *source)
+ 
+   return priv->node_serial;
+ }
++
++/* The pixel format the consumer chose */
++CoglPixelFormat
++meta_stream_source_get_pixel_format (MetaStreamSource *source)
++{
++  MetaStreamSourcePrivate *priv =
++    meta_stream_source_get_instance_private (source);
++  CoglPixelFormat format;
++
++  if (!cogl_pixel_format_from_spa_video_format (priv->video_format.format,
++                                                &format))
++    return COGL_PIXEL_FORMAT_ANY;
++
++  return format;
++}
+diff --git a/src/backends/meta-stream-source.h b/src/backends/meta-stream-source.h
+index 91c182b..e13ffbc 100644
+--- a/src/backends/meta-stream-source.h
++++ b/src/backends/meta-stream-source.h
+@@ -202,6 +202,8 @@ void meta_stream_source_queue_empty_buffer (MetaStreamSource *source);
+ 
+ void meta_stream_source_renegotiate (MetaStreamSource *source);
+ 
++CoglPixelFormat meta_stream_source_get_pixel_format (MetaStreamSource *source);
++
+ ClutterColorState * meta_stream_source_get_color_state (MetaStreamSource *source);
+ 
+ uint32_t meta_stream_source_get_node_id (MetaStreamSource *source);
+diff --git a/src/backends/native/meta-output-virtual.c b/src/backends/native/meta-output-virtual.c
+index fb85db2..e24ebf6 100644
+--- a/src/backends/native/meta-output-virtual.c
++++ b/src/backends/native/meta-output-virtual.c
+@@ -55,6 +55,9 @@ meta_output_virtual_new (uint64_t                      id,
+   output_info->suggested_y = -1;
+ 
+   output_info->connector_type = META_CONNECTOR_TYPE_META;
++  /* Nothing is plugged in that could limit it: it can be switched to HDR, for a viewer who has an HDR screen */
++  output_info->supported_color_spaces = 1 << META_OUTPUT_COLORSPACE_BT2020;
++  output_info->supported_hdr_eotfs = 1 << META_OUTPUT_HDR_METADATA_EOTF_PQ;
+   output_info->vendor = g_strdup (info->vendor);
+   output_info->product = g_strdup (info->product);
+   output_info->serial = g_strdup (info->serial);
