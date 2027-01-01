@@ -1,0 +1,26 @@
+name: Nightly builds of the release branches
+
+# GitHub runs schedules on the default branch only, so this starts each supported release's build: a moved end-of-life
+# date reaches installed systems (SUPPORT_END) through it. One past its end of life gets none.
+on:
+  schedule:
+    - cron: "10 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  start:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: orbylis/.github, ref: main, path: shared, persist-credentials: false}
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for version in $(python3 -I shared/ci/eol.py supported); do
+            gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build-rpms.yml/dispatches" -f "ref=orbylis/release/$version"
+          done
