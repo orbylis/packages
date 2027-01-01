@@ -1613,6 +1613,22 @@ jobs:
         id: b-pairing
         if: ${{ success() && (!contains(fromJSON(needs.plan.outputs.skip), 'pairing') || contains(steps.verify.outputs.missing, ' pairing ')) }}
         run: scripts/lane.sh build pairing
+      - name: rust-rtp-types
+        id: b-rust-rtp-types
+        if: ${{ success() && (!contains(fromJSON(needs.plan.outputs.skip), 'rust-rtp-types') || contains(steps.verify.outputs.missing, ' rust-rtp-types ')) }}
+        run: scripts/lane.sh build rust-rtp-types
+      - name: rust-rtcp-types
+        id: b-rust-rtcp-types
+        if: ${{ success() && (!contains(fromJSON(needs.plan.outputs.skip), 'rust-rtcp-types') || contains(steps.verify.outputs.missing, ' rust-rtcp-types ')) }}
+        run: scripts/lane.sh build rust-rtcp-types
+      - name: gstreamer1-plugin-rsrtp
+        id: b-gstreamer1-plugin-rsrtp
+        if: ${{ success() && (!contains(fromJSON(needs.plan.outputs.skip), 'gstreamer1-plugin-rsrtp') || contains(steps.verify.outputs.missing, ' gstreamer1-plugin-rsrtp ')) }}
+        run: scripts/lane.sh build gstreamer1-plugin-rsrtp
+      - name: porthole-host
+        id: b-porthole-host
+        if: ${{ success() && (!contains(fromJSON(needs.plan.outputs.skip), 'porthole-host') || contains(steps.verify.outputs.missing, ' porthole-host ')) }}
+        run: scripts/lane.sh build porthole-host
       - name: app-services
         id: b-app-services
         if: ${{ success() && (!contains(fromJSON(needs.plan.outputs.skip), 'app-services') || contains(steps.verify.outputs.missing, ' app-services ')) }}

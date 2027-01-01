@@ -117,6 +117,10 @@ activity
 link
 family
 pairing
+rust-rtp-types
+rust-rtcp-types
+gstreamer1-plugin-rsrtp
+porthole-host
 app-services
 openrgb
 lighting

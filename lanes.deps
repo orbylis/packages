@@ -97,6 +97,10 @@ activity: glib2
 link: glib2
 family: glib2 granite granite7 malcontent link
 pairing: glib2 link
+rust-rtp-types: 
+rust-rtcp-types: 
+gstreamer1-plugin-rsrtp: gstreamer1-plugins-base rust-rtcp-types rust-rtp-types
+porthole-host: glib2 gstreamer1-plugins-base
 app-services: flatpak glib2
 openrgb: 
 lighting: glib2 granite settings
