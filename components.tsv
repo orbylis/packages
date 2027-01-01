@@ -1,6 +1,6 @@
 granite7	7.9.0	7.9.0-7	granite
 pantheon-wayland	9.0.0	9.0.0-4
-gala	9.0.0	27.0-58
+gala	9.0.0	27.0-59
 wingpanel	9.0.0	27.0-32
 dock	9.0.0	27.0-22
 greeter	8.1.2	27.0-28
@@ -52,7 +52,7 @@ appcenter	8.5.0	27.0-30
 granite6	6.3.0	6.3.0-3	granite
 installer	9.0.0	27.0-19
 initial-setup	8.0.1	27.0-17
-sideload	6.3.1	27.0-13
+sideload	6.3.1	27.0-14
 settings-notifications	8.0.1	27.0-12
 settings-onlineaccounts	8.0.2	27.0-12
 settings-printers	8.0.2	27.0-8
@@ -69,7 +69,7 @@ activity	27.0	27.0-7
 link	27.0	27.0-5
 family	27.0	27.0-19
 pairing	27.0	27.0-9
-porthole-host	27.0	27.0-1
+porthole-host	27.0	27.0-2
 app-services	27.0	27.0-23
 lighting	27.0	27.0-19
 audio-network	27.0	27.0-8
