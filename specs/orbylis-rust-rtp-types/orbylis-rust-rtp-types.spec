@@ -18,6 +18,9 @@ BuildRequires:  cargo-rpm-macros >= 24
 # Also listed statically: `dnf builddep` in scripts/local-build.sh does not run %generate_buildrequires.
 BuildRequires:  (crate(smallvec) >= 1.0.0 with crate(smallvec) < 2.0.0~)
 BuildRequires:  (crate(thiserror) >= 1.0.0 with crate(thiserror) < 2.0.0~)
+BuildRequires:  (crate(smallvec/default) >= 1.0.0 with crate(smallvec/default) < 2.0.0~)
+BuildRequires:  (crate(smallvec/union) >= 1.0.0 with crate(smallvec/union) < 2.0.0~)
+BuildRequires:  (crate(thiserror/default) >= 1.0.0 with crate(thiserror/default) < 2.0.0~)
 
 %global _description %{expand:
 RTP parsing and writing.}

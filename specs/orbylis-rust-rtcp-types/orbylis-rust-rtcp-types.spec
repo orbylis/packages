@@ -17,6 +17,7 @@ Source:         %{crates_source}
 BuildRequires:  cargo-rpm-macros >= 24
 # Also listed statically: `dnf builddep` in scripts/local-build.sh does not run %generate_buildrequires.
 BuildRequires:  (crate(thiserror) >= 2.0.0 with crate(thiserror) < 3.0.0~)
+BuildRequires:  (crate(thiserror/default) >= 2.0.0 with crate(thiserror/default) < 3.0.0~)
 
 %global _description %{expand:
 RTCP parsing and writing.}
