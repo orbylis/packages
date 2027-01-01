@@ -13,6 +13,8 @@ only=${1:-}
 [[ -z $only || $only =~ ^orbylis-[a-z0-9-]+$ ]] || { echo "refusing odd repo name: $only" >&2; exit 1; }
 cd "$(dirname "$0")/.."
 pattern='^[0-9]+(\.[0-9]+)+-[0-9]+$'
+# The branch whose tags are taken: main, or the release branch this repository is on
+branch=${FOLLOW_BRANCH:-main}
 
 # green <repo> <commit>: did the Test workflow pass for it on a push or a run by hand?
 green() {
@@ -21,6 +23,13 @@ green() {
         --jq "[.workflow_runs[] | select((.event == \"push\" or .event == \"workflow_dispatch\")
               and .head_repository.full_name == \"orbylis/$1\")] | length" 2>/dev/null) || return 1
   [ "$n" -gt 0 ]
+}
+
+# on_branch <repo> <branch> <commit>: is the commit part of that branch? A component without the branch has none.
+on_branch() {
+  local status
+  status=$(gh api "repos/orbylis/$1/compare/$2...$3" --jq .status 2>/dev/null) || return 1
+  [[ $status == behind || $status == identical ]]
 }
 
 changed=0
@@ -44,12 +53,19 @@ while IFS=$'\t' read -r name v t r; do
          | grep -E '^[0-9]+(\.[0-9]+)+-[0-9]+ ' | sort -rV || true)
   [ -z "$series" ] || tags=$(grep -E "^${series//./\\.}-" <<<"$tags" || true)
 
+  # A compat series lives on its own branch (granite-7 holds 7.9.0)
+  wanted=$branch
+  if [ "$branch" = main ] && [ "$repo" = orbylis-granite ] && [ -n "$series" ] &&
+     git ls-remote --exit-code --heads "https://github.com/orbylis/$repo" "granite-${series%%.*}" >/dev/null 2>&1; then
+    wanted=granite-${series%%.*}
+  fi
+
   tag=
   while read -r candidate sha; do
     [ -n "$candidate" ] || continue
     [ "$candidate" != "$current" ] || break
     if [[ $current =~ $pattern ]] && [ "$(printf '%s\n%s\n' "$candidate" "$current" | sort -V | tail -1)" = "$current" ]; then break; fi
-    if green "$repo" "$sha"; then tag=$candidate; break; fi
+    if green "$repo" "$sha" && on_branch "$repo" "$wanted" "$sha"; then tag=$candidate; break; fi
   done <<<"$tags"
   [ -n "$tag" ] || continue
 

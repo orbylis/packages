@@ -30,7 +30,7 @@ name: Build RPMs
 
 on:
   push:
-    branches: [main]
+    branches: [main, "orbylis/release/**"]
     paths: ["specs/**", "components.tsv", "build-order.txt", "lanes.tsv", "lanes.deps", "scripts/**", "signing/**", "Containerfile.repo", ".github/workflows/build-rpms.yml"]
   pull_request:
   # The components' CI starts a run with workflow_dispatch and `repo` (orbylis/docs release-pipeline.md).
@@ -65,11 +65,12 @@ jobs:
   plan:
     runs-on: ubuntu-24.04
     # The deploy key that may push past the branch rules lives there
-    environment: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && 'publish' || '' }}
+    environment: ${{ github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/orbylis/release/')) && 'publish' || '' }}
     permissions:
       contents: write
     outputs:
       publish: ${{ steps.p.outputs.publish }}
+      version: ${{ steps.branch.outputs.version }}
       sha: ${{ steps.p.outputs.sha }}
       skip: ${{ steps.skip.outputs.list }}
     steps:
@@ -79,15 +80,26 @@ jobs:
           ref: ${{ github.event_name == 'repository_dispatch' && 'main' || github.ref }}
           ssh-key: ${{ secrets.ORBYLIS_DEPLOY_KEY }}
 
+      - uses: actions/checkout@v4
+        with: {repository: orbylis/.github, ref: main, path: shared, persist-credentials: false}
+      # Which version this branch builds. Fails for a release past its end of life: nothing is published from it.
+      - name: The version of this branch
+        id: branch
+        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/orbylis/release/'))
+        run: echo "version=$(python3 -I shared/ci/eol.py resolve "$GITHUB_REF")" >> "$GITHUB_OUTPUT"
+
       # Every component, not just the one that sent the event: GitHub keeps only one queued run per concurrency group, so
       # the events of other components may have been dropped
       - name: Follow the components' newest green tags
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: steps.branch.outputs.version != ''
         env:
+          # A release branch takes only tags from the component's branch of the same name
+          FOLLOW_BRANCH: ${{ github.ref_name }}
           GH_TOKEN: ${{ github.token }}
           SENT_BY: ${{ inputs.repo || github.event.client_payload.repo || github.event_name }}
         run: |
           scripts/follow-component-tag.sh
+          [ "$GITHUB_REF_NAME" = main ] || scripts/set-support-end.sh shared/ci/releases.json "${{ steps.branch.outputs.version }}"
           if ! git diff --quiet; then
             git config user.name "orbylis-desktop-dispatch[bot]"
             git config user.email "noreply@orbylis.org"
@@ -109,7 +121,7 @@ jobs:
         # A partial build (some lanes only), a pull request and a build of another branch publish nothing. Every lane builds the commit the plan ends on
         # (a tag bump adds one).
         run: |
-          echo "publish=${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && inputs.lanes == '' }}" >> "$GITHUB_OUTPUT"
+          echo "publish=${{ steps.branch.outputs.version != '' && inputs.lanes == '' }}" >> "$GITHUB_OUTPUT"
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 """)
 # What the previous build recorded for each lane (a few KB each), and from it which packages need no step at all
@@ -285,7 +297,7 @@ for n, pk in lanes.items():
     w(f"""
   {symbols(n)}:
     needs: [plan, {job(n)}]
-    if: ${{{{ always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.{job(n)}.result != 'skipped' }}}}
+    if: ${{{{ always() && github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/orbylis/release/')) && needs.{job(n)}.result != 'skipped' }}}}
     runs-on: ubuntu-24.04
     environment: publish
     permissions:
@@ -367,12 +379,19 @@ w(f"""
           podman build -f Containerfile.repo -t "$REPO_IMAGE:ci" .
 
       - name: Push to GHCR
+        env:
+          VERSION: ${{{{ needs.plan.outputs.version }}}}
         run: |
           echo "${{{{ secrets.GITHUB_TOKEN }}}}" | podman login ghcr.io -u "${{{{ github.actor }}}}" --password-stdin
-          podman tag "$REPO_IMAGE:ci" "$REPO_IMAGE:latest"
+          podman tag "$REPO_IMAGE:ci" "$REPO_IMAGE:$VERSION"
           podman tag "$REPO_IMAGE:ci" "$REPO_IMAGE:${{GITHUB_SHA::7}}"
-          podman push "$REPO_IMAGE:latest"
+          podman push "$REPO_IMAGE:$VERSION"
           podman push "$REPO_IMAGE:${{GITHUB_SHA::7}}"
+          # latest is the development version's
+          if [ "$GITHUB_REF" = refs/heads/main ]; then
+            podman tag "$REPO_IMAGE:ci" "$REPO_IMAGE:latest"
+            podman push "$REPO_IMAGE:latest"
+          fi
 
   notify-os-image:
     needs: publish
