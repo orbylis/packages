@@ -50,6 +50,8 @@ def spec_hash(n):
             p = os.path.join(d, f)
             if os.path.isfile(p) and not f.endswith((".spec", ".patch")) and f not in SKIP_EXTRAS and ".tar." not in f and not f.endswith(".crate"):
                 parts.append(rd(p))
+    if not os.path.isdir(d):   # the spec is in the component's repository; as in local-build.sh, its release is the tag's number
+        parts.append(b"release-from-tag")
     return sha(b"\n".join(parts))
 
 hashes = {}

@@ -107,6 +107,8 @@ while read -r n; do
   # dependencies), so a new library soname never leaves a dependent linked against the old one
   # Built against the private interfaces of one Qt: a new Qt in Fedora rebuilds it (scripts/follow-qt.sh; plan.py has the list too)
   [ "$n" != qt-theme ] || h=$( { echo "$h"; cat /pk/qt-version; } | sha256sum | cut -d" " -f1)
+  # A spec in its component repository: its release is the number of the tag. One built before that was so is built again
+  [ -z "$inrepo" ] || h=$( { echo "$h"; echo release-from-tag; } | sha256sum | cut -d" " -f1)
   deps=$(local_deps "$n" "$spec")
   [ -z "$deps" ] || h=$( { echo "$h"; for d in $deps; do echo "$d $(cat /out/repo/.done-$d 2>/dev/null)"; done; } | sha256sum | cut -d" " -f1)
   [ "$(cat /out/repo/.done-$n 2>/dev/null)" = "$h" ] && { echo "skip $n"; continue; }
@@ -116,11 +118,13 @@ while read -r n; do
   # need its own previous build to build (glib2-devel through its BuildRequires)
   stale=""
   if [ -n "$inrepo" ]; then
-    # A clone with all of its history: rpmautospec writes the release and the changelog from it
+    # A clone with all of its history: rpmautospec writes the changelog from it. It counts commits for the release, which
+    # drifts from the tags, so the release is taken from the tag instead
     from=https://github.com/orbylis/orbylis-$repo; [ ! -d /srcs/orbylis-$repo ] || from=/srcs/orbylis-$repo
     rm -rf ~/src; git config --global --replace-all safe.directory "*"
     { git clone -q --branch "$v" "$from" ~/src \
         && rpmautospec process-distgit ~/src/orbylis-$n.spec ~/rpmbuild/SOURCES/orbylis-$n.spec \
+        && sed -i "s/^Release:.*/Release:        ${v##*-}%{?dist}/" ~/rpmbuild/SOURCES/orbylis-$n.spec \
         && spec=/root/rpmbuild/SOURCES/orbylis-$n.spec \
         && nv=$(rpmspec -q --srpm --qf "%{name}-%{version}" $spec) \
         && git -C ~/src archive --prefix="$nv/" -o ~/rpmbuild/SOURCES/"$nv".tar.gz HEAD; } >> $L 2>&1 \
