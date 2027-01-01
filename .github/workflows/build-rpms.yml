@@ -6,11 +6,15 @@ on:
     branches: [main]
     paths: ["specs/**", "components.tsv", "build-order.txt", "lanes.tsv", "lanes.deps", "scripts/**", "signing/**", "Containerfile.repo", ".github/workflows/build-rpms.yml"]
   pull_request:
-  # Sent by the components' CI (and the other repos in the chain), see orbylis/docs release-pipeline.md
+  # The components' CI starts a run with workflow_dispatch and `repo` (orbylis/docs release-pipeline.md).
+  # repository_dispatch is what they sent before: remove it once every sender has moved.
   repository_dispatch:
     types: [component-updated]
   workflow_dispatch:
     inputs:
+      repo:
+        description: "The component that asked for this run"
+        default: ""
       lanes:
         description: "Build only these lanes (space separated) and the lanes they need; nothing is published"
         default: ""
@@ -33,6 +37,8 @@ env:
 jobs:
   plan:
     runs-on: ubuntu-24.04
+    # The deploy key that may push past the branch rules lives there
+    environment: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && 'publish' || '' }}
     permissions:
       contents: write
     outputs:
@@ -42,7 +48,9 @@ jobs:
     steps:
       # The branch as it is now, not the commit that queued this run: an earlier run may have recorded bumps since
       - uses: actions/checkout@v4
-        with: {ref: "${{ github.event_name == 'repository_dispatch' && 'main' || github.ref }}"}
+        with:
+          ref: ${{ github.event_name == 'repository_dispatch' && 'main' || github.ref }}
+          ssh-key: ${{ secrets.ORBYLIS_DEPLOY_KEY }}
 
       # Every component, not just the one that sent the event: GitHub keeps only one queued run per concurrency group, so
       # the events of other components may have been dropped
@@ -50,17 +58,17 @@ jobs:
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
-          SENT_BY: ${{ github.event.client_payload.repo || github.event_name }}
+          SENT_BY: ${{ inputs.repo || github.event.client_payload.repo || github.event_name }}
         run: |
           scripts/follow-component-tag.sh
           if ! git diff --quiet; then
             git config user.name "orbylis-desktop-dispatch[bot]"
             git config user.email "noreply@orbylis.org"
-            git commit -am "Follow new component tags" -m "Triggered by $SENT_BY."
+            git commit -am "Follow new component tags" -m "Triggered by $SENT_BY." -m "[skip ci]"
             for attempt in 1 2 3 4 5; do
               git push && break
               [ "$attempt" = 5 ] && exit 1
-              git pull --rebase origin main
+              git pull --rebase origin "$GITHUB_REF_NAME"
             done
           fi
 
@@ -375,6 +383,7 @@ jobs:
     needs: [plan, lane-base]
     if: ${{ always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.lane-base.result != 'skipped' }}
     runs-on: ubuntu-24.04
+    environment: publish
     permissions:
       contents: read
       packages: write
@@ -549,6 +558,7 @@ jobs:
     needs: [plan, lane-gnome]
     if: ${{ always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.lane-gnome.result != 'skipped' }}
     runs-on: ubuntu-24.04
+    environment: publish
     permissions:
       contents: read
       packages: write
@@ -707,6 +717,7 @@ jobs:
     needs: [plan, lane-ghostty]
     if: ${{ always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.lane-ghostty.result != 'skipped' }}
     runs-on: ubuntu-24.04
+    environment: publish
     permissions:
       contents: read
       packages: write
@@ -854,6 +865,7 @@ jobs:
     needs: [plan, lane-openvino]
     if: ${{ always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.lane-openvino.result != 'skipped' }}
     runs-on: ubuntu-24.04
+    environment: publish
     permissions:
       contents: read
       packages: write
@@ -1057,6 +1069,7 @@ jobs:
     needs: [plan, lane-cuda]
     if: ${{ always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.lane-cuda.result != 'skipped' }}
     runs-on: ubuntu-24.04
+    environment: publish
     permissions:
       contents: read
       packages: write
@@ -1237,6 +1250,7 @@ jobs:
     needs: [plan, lane-speech]
     if: ${{ always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.lane-speech.result != 'skipped' }}
     runs-on: ubuntu-24.04
+    environment: publish
     permissions:
       contents: read
       packages: write
@@ -1441,6 +1455,7 @@ jobs:
     needs: [plan, lane-pantheon-core]
     if: ${{ always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.lane-pantheon-core.result != 'skipped' }}
     runs-on: ubuntu-24.04
+    environment: publish
     permissions:
       contents: read
       packages: write
@@ -1480,6 +1495,7 @@ jobs:
     needs: [plan, lane-base, lane-gnome, lane-passkey, lane-pantheon-core, lane-ghostty, lane-openvino]
     if: ${{ !cancelled() && needs.plan.result == 'success' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && (inputs.lanes == '' || contains(format(' {0} ', inputs.lanes), ' apps ')) }}
     runs-on: ubuntu-24.04
+    environment: ${{ github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/orbylis/release/')) && 'publish' || '' }}
     timeout-minutes: 350
     permissions:
       contents: read
@@ -1747,6 +1763,7 @@ jobs:
     needs: [plan, lane-apps]
     if: ${{ always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.lane-apps.result != 'skipped' }}
     runs-on: ubuntu-24.04
+    environment: publish
     permissions:
       contents: read
       packages: write
@@ -1964,6 +1981,7 @@ jobs:
     needs: [plan, lane-panels]
     if: ${{ always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.lane-panels.result != 'skipped' }}
     runs-on: ubuntu-24.04
+    environment: publish
     permissions:
       contents: read
       packages: write
@@ -2225,6 +2243,7 @@ jobs:
     needs: [plan, lane-settings-plugs]
     if: ${{ always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.lane-settings-plugs.result != 'skipped' }}
     runs-on: ubuntu-24.04
+    environment: publish
     permissions:
       contents: read
       packages: write
@@ -2450,6 +2469,7 @@ jobs:
     needs: [plan, lane-passkey]
     if: ${{ always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.lane-passkey.result != 'skipped' }}
     runs-on: ubuntu-24.04
+    environment: publish
     permissions:
       contents: read
       packages: write
@@ -2489,6 +2509,7 @@ jobs:
     needs: [plan, lane-base, lane-gnome, lane-ghostty, lane-openvino, lane-cuda, lane-speech, lane-pantheon-core, lane-apps, lane-panels, lane-settings-plugs, lane-passkey, symbols-base, symbols-gnome, symbols-ghostty, symbols-openvino, symbols-cuda, symbols-speech, symbols-pantheon-core, symbols-apps, symbols-panels, symbols-settings-plugs, symbols-passkey]
     if: ${{ !cancelled() && needs.plan.outputs.publish == 'true' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && !contains(needs.*.result, 'skipped') }}
     runs-on: ubuntu-24.04
+    environment: publish
     permissions:
       contents: write
       packages: write
@@ -2540,18 +2561,17 @@ jobs:
     steps:
       - name: Create dispatch token
         id: app
-        uses: actions/create-github-app-token@v1
+        uses: actions/create-github-app-token@d72941d797fd3113feb6b93fd0dec494b13a2547 # v1
         with:
           app-id: ${{ secrets.ORBYLIS_APP_ID }}
           private-key: ${{ secrets.ORBYLIS_APP_PRIVATE_KEY }}
           owner: orbylis
           repositories: os-image
 
-      - name: Dispatch orbylis-repo-updated to os-image
+      - name: Start the os-image build
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
         run: |
-          gh api repos/orbylis/os-image/dispatches \
-            -f event_type=orbylis-repo-updated \
-            -F "client_payload[sha]=${GITHUB_SHA::7}" \
-            -F "client_payload[source]=${{ github.event.client_payload.repo || github.event_name }}"
+          gh api repos/orbylis/os-image/actions/workflows/build-and-push.yml/dispatches \
+            -f "ref=$GITHUB_REF_NAME" \
+            -f "inputs[source]=${{ inputs.repo || github.event.client_payload.repo || github.event_name }}"

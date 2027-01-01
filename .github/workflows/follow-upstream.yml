@@ -16,6 +16,7 @@ concurrency:
 jobs:
   follow:
     runs-on: ubuntu-24.04
+    environment: publish
     # A followed rebuild such as mutter takes a while to build before it is committed
     timeout-minutes: 300
     permissions:
@@ -26,6 +27,8 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ssh-key: ${{ secrets.ORBYLIS_DEPLOY_KEY }}
 
       # A followed package can need others of ours to build (ctranslate2 needs cccl), which Fedora does not have: each
       # build below starts from a copy of the published repo
@@ -55,7 +58,7 @@ jobs:
             rm -f "$RUNNER_TEMP/$name/repo/.done-$name"
             if ONLY="$name" scripts/local-build.sh "$RUNNER_TEMP/$name" | tee build.log && grep -q "^OK   $name" build.log; then
               git add -A -- "$dir"
-              git commit -m "feat($name): follow $2 release $version" -- "$dir"
+              git commit -m "feat($name): follow $2 release $version" -m "[skip ci]" -- "$dir"
               changed=1
             else
               git checkout -- "$dir"
@@ -114,7 +117,7 @@ jobs:
           # Qt's private interfaces change with every Qt: what is built against them is rebuilt for the new one
           if scripts/follow-qt.sh; then
             if [ -n "$(git status --porcelain -- qt-version)" ]; then
-              git commit -m "build: rebuild for Qt $(cat qt-version)" -- qt-version
+              git commit -m "build: rebuild for Qt $(cat qt-version)" -m "[skip ci]" -- qt-version
               changed=1
             fi
           else

@@ -33,11 +33,15 @@ on:
     branches: [main]
     paths: ["specs/**", "components.tsv", "build-order.txt", "lanes.tsv", "lanes.deps", "scripts/**", "signing/**", "Containerfile.repo", ".github/workflows/build-rpms.yml"]
   pull_request:
-  # Sent by the components' CI (and the other repos in the chain), see orbylis/docs release-pipeline.md
+  # The components' CI starts a run with workflow_dispatch and `repo` (orbylis/docs release-pipeline.md).
+  # repository_dispatch is what they sent before: remove it once every sender has moved.
   repository_dispatch:
     types: [component-updated]
   workflow_dispatch:
     inputs:
+      repo:
+        description: "The component that asked for this run"
+        default: ""
       lanes:
         description: "Build only these lanes (space separated) and the lanes they need; nothing is published"
         default: ""
@@ -60,6 +64,8 @@ env:
 jobs:
   plan:
     runs-on: ubuntu-24.04
+    # The deploy key that may push past the branch rules lives there
+    environment: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && 'publish' || '' }}
     permissions:
       contents: write
     outputs:
@@ -69,7 +75,9 @@ jobs:
     steps:
       # The branch as it is now, not the commit that queued this run: an earlier run may have recorded bumps since
       - uses: actions/checkout@v4
-        with: {ref: "${{ github.event_name == 'repository_dispatch' && 'main' || github.ref }}"}
+        with:
+          ref: ${{ github.event_name == 'repository_dispatch' && 'main' || github.ref }}
+          ssh-key: ${{ secrets.ORBYLIS_DEPLOY_KEY }}
 
       # Every component, not just the one that sent the event: GitHub keeps only one queued run per concurrency group, so
       # the events of other components may have been dropped
@@ -77,17 +85,17 @@ jobs:
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
-          SENT_BY: ${{ github.event.client_payload.repo || github.event_name }}
+          SENT_BY: ${{ inputs.repo || github.event.client_payload.repo || github.event_name }}
         run: |
           scripts/follow-component-tag.sh
           if ! git diff --quiet; then
             git config user.name "orbylis-desktop-dispatch[bot]"
             git config user.email "noreply@orbylis.org"
-            git commit -am "Follow new component tags" -m "Triggered by $SENT_BY."
+            git commit -am "Follow new component tags" -m "Triggered by $SENT_BY." -m "[skip ci]"
             for attempt in 1 2 3 4 5; do
               git push && break
               [ "$attempt" = 5 ] && exit 1
-              git pull --rebase origin main
+              git pull --rebase origin "$GITHUB_REF_NAME"
             done
           fi
 
@@ -134,12 +142,15 @@ for n, pk in lanes.items():
                 "&& fromJSON('[\"self-hosted\",\"orbylis\"]') || 'ubuntu-24.04' }}" % (OWNER, OWNER))
     else:
         runs = "ubuntu-24.04"
+    # The Android keystore is only handed out on main and the release branches
+    signing = ("\n    environment: ${{ github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || "
+               "startsWith(github.ref, 'refs/heads/orbylis/release/')) && 'publish' || '' }}") if "android" in pk else ""
     clean = f"(inputs.clean == 'all' || contains(format(' {{0}} ', inputs.clean), ' {n} '))"
     w(f"""
   {job(n)}:
     needs: [{", ".join(nj)}]
     if: ${{{{ !cancelled() && needs.plan.result == 'success' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && (inputs.lanes == '' || {selected}) }}}}
-    runs-on: {runs}
+    runs-on: {runs}{signing}
     timeout-minutes: 350
     permissions:
       contents: read
@@ -276,6 +287,7 @@ for n, pk in lanes.items():
     needs: [plan, {job(n)}]
     if: ${{{{ always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.{job(n)}.result != 'skipped' }}}}
     runs-on: ubuntu-24.04
+    environment: publish
     permissions:
       contents: read
       packages: write
@@ -317,6 +329,7 @@ w(f"""
     needs: [plan, {", ".join(allj)}]
     if: ${{{{ !cancelled() && needs.plan.outputs.publish == 'true' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && !contains(needs.*.result, 'skipped') }}}}
     runs-on: ubuntu-24.04
+    environment: publish
     permissions:
       contents: write
       packages: write
@@ -368,21 +381,20 @@ w(f"""
     steps:
       - name: Create dispatch token
         id: app
-        uses: actions/create-github-app-token@v1
+        uses: actions/create-github-app-token@d72941d797fd3113feb6b93fd0dec494b13a2547 # v1
         with:
           app-id: ${{{{ secrets.ORBYLIS_APP_ID }}}}
           private-key: ${{{{ secrets.ORBYLIS_APP_PRIVATE_KEY }}}}
           owner: orbylis
           repositories: os-image
 
-      - name: Dispatch orbylis-repo-updated to os-image
+      - name: Start the os-image build
         env:
           GH_TOKEN: ${{{{ steps.app.outputs.token }}}}
         run: |
-          gh api repos/orbylis/os-image/dispatches \\
-            -f event_type=orbylis-repo-updated \\
-            -F "client_payload[sha]=${{GITHUB_SHA::7}}" \\
-            -F "client_payload[source]=${{{{ github.event.client_payload.repo || github.event_name }}}}"
+          gh api repos/orbylis/os-image/actions/workflows/build-and-push.yml/dispatches \\
+            -f "ref=$GITHUB_REF_NAME" \\
+            -f "inputs[source]=${{{{ inputs.repo || github.event.client_payload.repo || github.event_name }}}}"
 """)
 text = "".join(o)
 path = os.path.join(root, ".github/workflows/build-rpms.yml")
