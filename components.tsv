@@ -1,6 +1,6 @@
 granite7	7.9.0	7.9.0-7	granite
 pantheon-wayland	9.0.0	9.0.0-4
-gala	9.0.0	27.0-63
+gala	9.0.0	27.0-64
 wingpanel	9.0.0	27.0-34
 dock	9.0.0	27.0-22
 greeter	8.1.2	27.0-28
@@ -52,7 +52,7 @@ appcenter	8.5.0	27.0-31
 granite6	6.3.0	6.3.0-3	granite
 installer	9.0.0	27.0-21
 initial-setup	8.0.1	27.0-17
-sideload	6.3.1	27.0-14
+sideload	6.3.1	27.0-15
 settings-notifications	8.0.1	27.0-12
 settings-onlineaccounts	8.0.2	27.0-13
 settings-printers	8.0.2	27.0-8
@@ -61,16 +61,16 @@ settings-wacom	9.0.0	27.0-8
 settings-gamepad	27.0	27.0-8
 settings-vr	27.0	27.0-4
 monitor	8.0.1	27.0-13
-contractor	9.0.0	27.0-12
+contractor	9.0.0	27.0-13
 shortcut-overlay	8.1.0	27.0-11
-feedback	9.0.0	27.0-18
-tailscale	27.0	27.0-12
+feedback	9.0.0	27.0-19
+tailscale	27.0	27.0-13
 activity	27.0	27.0-8
 link	27.0	27.0-5
-family	27.0	27.0-19
+family	27.0	27.0-20
 pairing	27.0	27.0-10
-porthole-host	27.0	27.0-2
-app-services	27.0	27.0-27
+porthole-host	27.0	27.0-3
+app-services	27.0	27.0-28
 lighting	27.0	27.0-19
 audio-network	27.0	27.0-8
 android	27.0	27.0-12
@@ -83,12 +83,12 @@ panel-dictation	27.0	27.0-8
 libghostty-gtk	0.1.0	0.1.0-8
 marble	27.0	27.0-34
 models	27.0	27.0-19
-settings-ai	27.0	27.0-22
+settings-ai	27.0	27.0-23
 settings-pairing	27.0	27.0-9
 panel-models	27.0	27.0-9
 panel-agents	27.0	27.0-11
-agent	27.0	27.0-21
-orby	27.0	27.0-8
+agent	27.0	27.0-22
+orby	27.0	27.0-10
 debuginfod	27.0	27.0-14
 home-migrate	27.0	27.0-6
 migrate	27.0	27.0-25
