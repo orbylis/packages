@@ -8,7 +8,7 @@ session-settings	8.1.0	27.0-17
 settings-daemon	9.0.0	27.0-38
 settings	9.0.0	27.0-14
 applications-menu	8.0.4	27.0-21
-files	7.3.4	27.0-26
+files	7.3.4	27.0-27
 terminal	8.1.1	27.0-24
 stylesheet	8.2.2	27.0-11
 qt-theme	27.0	27.0-3
@@ -65,7 +65,7 @@ contractor	9.0.0	27.0-12
 shortcut-overlay	8.1.0	27.0-11
 feedback	9.0.0	27.0-18
 tailscale	27.0	27.0-12
-activity	27.0	27.0-7
+activity	27.0	27.0-8
 link	27.0	27.0-5
 family	27.0	27.0-19
 pairing	27.0	27.0-10
@@ -87,8 +87,8 @@ settings-ai	27.0	27.0-22
 settings-pairing	27.0	27.0-9
 panel-models	27.0	27.0-9
 panel-agents	27.0	27.0-11
-agent	27.0	27.0-20
-orby	27.0	27.0-7
+agent	27.0	27.0-21
+orby	27.0	27.0-8
 debuginfod	27.0	27.0-14
 home-migrate	27.0	27.0-6
 migrate	27.0	27.0-25
