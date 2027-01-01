@@ -1,7 +1,7 @@
 granite7	7.9.0	7.9.0-7	granite
 pantheon-wayland	9.0.0	9.0.0-4
 gala	9.0.0	27.0-56
-wingpanel	9.0.0	27.0-31
+wingpanel	9.0.0	27.0-32
 dock	9.0.0	27.0-22
 greeter	8.1.2	27.0-27
 session-settings	8.1.0	27.0-16
@@ -56,7 +56,7 @@ sideload	6.3.1	27.0-12
 settings-notifications	8.0.1	27.0-12
 settings-onlineaccounts	8.0.2	27.0-12
 settings-printers	8.0.2	27.0-8
-settings-sharing	8.0.3	27.0-9
+settings-sharing	8.0.3	27.0-10
 settings-wacom	9.0.0	27.0-8
 settings-gamepad	27.0	27.0-8
 settings-vr	27.0	27.0-4
