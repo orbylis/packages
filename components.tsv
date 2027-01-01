@@ -68,7 +68,7 @@ tailscale	27.0	27.0-12
 activity	27.0	27.0-7
 link	27.0	27.0-5
 family	27.0	27.0-19
-pairing	27.0	27.0-9
+pairing	27.0	27.0-10
 porthole-host	27.0	27.0-2
 app-services	27.0	27.0-27
 lighting	27.0	27.0-19
@@ -77,17 +77,17 @@ android	27.0	27.0-12
 keyring	27.0	27.0-18
 settings-disks	27.0	27.0-14
 devices	27.0	27.0-6
-fontsd	27.0	27.0-10	fonts
+fontsd	27.0	27.0-11	fonts
 afterimage	27.0	27.0-11
 panel-dictation	27.0	27.0-8
 libghostty-gtk	0.1.0	0.1.0-8
-marble	27.0	27.0-32
+marble	27.0	27.0-33
 models	27.0	27.0-19
-settings-ai	27.0	27.0-21
+settings-ai	27.0	27.0-22
 settings-pairing	27.0	27.0-9
 panel-models	27.0	27.0-9
 panel-agents	27.0	27.0-11
-agent	27.0	27.0-19
+agent	27.0	27.0-20
 orby	27.0	27.0-7
 debuginfod	27.0	27.0-14
 home-migrate	27.0	27.0-6
