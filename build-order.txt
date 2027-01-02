@@ -60,6 +60,7 @@ wingpanel
 settings
 settings-daemon
 session-settings
+agent-geoclue2
 pantheon-agent-polkit
 portals
 notifications

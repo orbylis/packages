@@ -40,6 +40,7 @@ wingpanel: desktop-file-utils gala glib2 granite mutter
 settings: desktop-file-utils glib2 granite marble
 settings-daemon: accountsservice desktop-file-utils glib2 granite granite7
 session-settings: desktop-file-utils gnome-settings-daemon
+agent-geoclue2: desktop-file-utils glib2 granite
 pantheon-agent-polkit: desktop-file-utils glib2 granite granite7 pantheon-wayland
 portals: accountsservice desktop-file-utils glib2 granite pantheon-wayland
 notifications: desktop-file-utils glib2 granite granite7

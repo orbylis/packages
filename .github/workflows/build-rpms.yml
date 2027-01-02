@@ -1376,6 +1376,10 @@ jobs:
         id: b-session-settings
         if: ${{ success() && (!contains(fromJSON(needs.plan.outputs.skip), 'session-settings') || contains(steps.verify.outputs.missing, ' session-settings ')) }}
         run: scripts/lane.sh build session-settings
+      - name: agent-geoclue2
+        id: b-agent-geoclue2
+        if: ${{ success() && (!contains(fromJSON(needs.plan.outputs.skip), 'agent-geoclue2') || contains(steps.verify.outputs.missing, ' agent-geoclue2 ')) }}
+        run: scripts/lane.sh build agent-geoclue2
       - name: pantheon-agent-polkit
         id: b-pantheon-agent-polkit
         if: ${{ success() && (!contains(fromJSON(needs.plan.outputs.skip), 'pantheon-agent-polkit') || contains(steps.verify.outputs.missing, ' pantheon-agent-polkit ')) }}
