@@ -43,7 +43,7 @@ settings-keyboard	9.0.0	27.0-22
 settings-applications	8.3.1	27.0-18
 settings-bluetooth	8.0.1	27.0-11
 settings-mouse-touchpad	9.0.0	27.0-10
-settings-security-privacy	8.0.3	27.0-22
+settings-security-privacy	8.0.3	27.0-23
 settings-locale	8.0.4	27.0-10
 settings-datetime	9.0.0	27.0-13
 bluetooth-daemon	8.0.0	27.0-11
@@ -51,7 +51,7 @@ granite	9.0.0	9.0.0-25	granite
 settings-screentime-limits	8.0.2	27.0-17
 appcenter	8.5.0	27.0-31
 granite6	6.3.0	6.3.0-3	granite
-installer	9.0.0	27.0-21
+installer	9.0.0	27.0-22
 initial-setup	8.0.1	27.0-17
 sideload	6.3.1	27.0-15
 settings-notifications	8.0.1	27.0-12
@@ -75,21 +75,21 @@ app-services	27.0	27.0-28
 lighting	27.0	27.0-19
 audio-network	27.0	27.0-8
 android	27.0	27.0-12
-keyring	27.0	27.0-18
-settings-disks	27.0	27.0-14
+keyring	27.0	27.0-19
+settings-disks	27.0	27.0-15
 devices	27.0	27.0-6
 fontsd	27.0	27.0-11	fonts
 afterimage	27.0	27.0-11
 panel-dictation	27.0	27.0-8
 libghostty-gtk	0.1.0	0.1.0-8
-marble	27.0	27.0-35
-models	27.0	27.0-19
+marble	27.0	27.0-37
+models	27.0	27.0-20
 settings-ai	27.0	27.0-23
 settings-pairing	27.0	27.0-9
 panel-models	27.0	27.0-9
 panel-agents	27.0	27.0-11
 agent	27.0	27.0-22
-orby	27.0	27.0-11
+orby	27.0	27.0-12
 debuginfod	27.0	27.0-14
 home-migrate	27.0	27.0-6
 migrate	27.0	27.0-25
