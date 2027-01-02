@@ -25,7 +25,7 @@
 
 Name:           flatpak
 Version:        1.19.0^really%{real_flatpak_version}
-Release:        1.orbylis13%{?dist}
+Release:        1.orbylis14%{?dist}
 Summary:        Application deployment framework for desktop apps
 
 License:        LGPL-2.1-or-later
@@ -45,6 +45,8 @@ Patch:          orbylis-flatpak-app-services.patch
 Patch:          orbylis-flatpak-game-drives.patch
 # The hidraw devices of a class that udev rules name (VR controller dongles), without --device=all
 Patch:          orbylis-flatpak-hidraw.patch
+# Parental controls ask the system bus by its socket and refuse without it
+Patch:          orbylis-flatpak-parental-bus.patch
 Source2:        orbylis-firefox-policies.json
 Source3:        orbylis-chromium-policy.json
 # The apps (from the Orbylis remote) that get the partitions flagged for games

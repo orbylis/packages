@@ -1,0 +1,109 @@
+From: Oculus Desktop <noreply@oculus-desktop.invalid>
+Subject: parental controls: ask the computer's own system bus, and refuse without it
+
+Both checks allowed whatever was asked when the system bus could not be reached, and took its address from
+DBUS_SYSTEM_BUS_ADDRESS, so a blocked app started with that pointed nowhere. Installing also skipped the check with
+FLATPAK_SYSTEM_HELPER_ON_SESSION set, and polkit, which can waive it, followed the same address. Downstream only.
+
+diff --git a/app/flatpak-main.c b/app/flatpak-main.c
+index d3fbe3b..986f0fa 100644
+--- a/app/flatpak-main.c
++++ b/app/flatpak-main.c
+@@ -947,6 +947,10 @@ main (int    argc,
+   */
+   umask(022);
+ 
++  /* The system bus is the computer's own: whoever runs flatpak does not get to name another, which could answer
++   * for AccountsService or polkit. Nothing has connected to it yet. */
++  g_unsetenv ("DBUS_SYSTEM_BUS_ADDRESS");
++
+   memset (&action, 0, sizeof (struct sigaction));
+   action.sa_handler = handle_sigterm;
+   sigaction (SIGTERM, &action, NULL);
+diff --git a/common/flatpak-dir.c b/common/flatpak-dir.c
+index edaab54..918a6e3 100644
+--- a/common/flatpak-dir.c
++++ b/common/flatpak-dir.c
+@@ -10043,7 +10043,6 @@ flatpak_dir_check_parental_controls (FlatpakDir    *self,
+ #ifdef HAVE_LIBMALCONTENT
+ #ifdef USE_SYSTEM_HELPER
+   g_autoptr(GError) local_error = NULL;
+-  const char *on_session = g_getenv ("FLATPAK_SYSTEM_HELPER_ON_SESSION");
+   g_autoptr(GDBusConnection) dbus_connection = NULL;
+   g_autoptr(MctManager) manager = NULL;
+   g_autoptr(MctAppFilter) app_filter = NULL;
+@@ -10077,31 +10076,15 @@ flatpak_dir_check_parental_controls (FlatpakDir    *self,
+   g_info ("Getting parental controls details for %s from %s",
+            ref, flatpak_deploy_data_get_origin (deploy_data));
+ 
+-  if (on_session != NULL)
+-    {
+-      /* FIXME: Instead of skipping the parental controls check in the test
+-       * environment, make a mock service for it.
+-       * https://github.com/flatpak/flatpak/issues/2993 */
+-      g_info ("Skipping parental controls check for %s since the "
+-              "system bus is unavailable in the test environment", ref);
+-      return TRUE;
+-    }
+-
+-  dbus_connection = g_bus_get_sync (G_BUS_TYPE_SYSTEM, cancellable, &local_error);
++  /* By its socket, and refusing without it: see check_parental_controls() in flatpak-run.c */
++  dbus_connection = g_dbus_connection_new_for_address_sync ("unix:path=/run/dbus/system_bus_socket",
++                                                            G_DBUS_CONNECTION_FLAGS_AUTHENTICATION_CLIENT |
++                                                            G_DBUS_CONNECTION_FLAGS_MESSAGE_BUS_CONNECTION,
++                                                            NULL, cancellable, &local_error);
+   if (dbus_connection == NULL)
+-    {
+-      /* Since the checks below allow access when malcontent or
+-       * accounts-service aren't available on the bus, this whole routine can
+-       * be trivially bypassed by setting DBUS_SYSTEM_BUS_ADDRESS to a
+-       * temporary dbus-daemon. Not being able to connect to the system bus is
+-       * basically equivalent.
+-       */
+-      g_debug ("Skipping parental controls check for %s since D-Bus system "
+-               "bus connection failed: %s",
+-               ref,
+-               local_error ? local_error->message : "unknown reason");
+-      return TRUE;
+-    }
++    return flatpak_fail_error (error, FLATPAK_ERROR_PERMISSION_DENIED,
++                               _("Installing %s is not possible: parental controls could not be checked: %s"),
++                               ref, local_error->message);
+ 
+   if (self->subject)
+     {
+diff --git a/common/flatpak-run.c b/common/flatpak-run.c
+index 0a41958..1b3b86a 100644
+--- a/common/flatpak-run.c
++++ b/common/flatpak-run.c
+@@ -3737,21 +3737,16 @@ check_parental_controls (FlatpakDecomposed *app_ref,
+   g_autoptr(GDesktopAppInfo) app_info = NULL;
+   gboolean allowed = FALSE;
+ 
+-  system_bus = g_bus_get_sync (G_BUS_TYPE_SYSTEM, NULL, &local_error);
++  /* By its socket, not g_bus_get_sync(): DBUS_SYSTEM_BUS_ADDRESS would pick who answers. And without it nothing is
++   * known about what this user may run, so nothing is. */
++  system_bus = g_dbus_connection_new_for_address_sync ("unix:path=/run/dbus/system_bus_socket",
++                                                       G_DBUS_CONNECTION_FLAGS_AUTHENTICATION_CLIENT |
++                                                       G_DBUS_CONNECTION_FLAGS_MESSAGE_BUS_CONNECTION,
++                                                       NULL, cancellable, &local_error);
+   if (system_bus == NULL)
+-    {
+-      /* Since the checks below allow access when malcontent or
+-       * accounts-service aren't available on the bus, this whole routine can
+-       * be trivially bypassed by setting DBUS_SYSTEM_BUS_ADDRESS to a
+-       * temporary dbus-daemon. Not being able to connect to the system bus is
+-       * basically equivalent.
+-       */
+-      g_debug ("Skipping parental controls check for %s since D-Bus system "
+-               "bus connection failed: %s",
+-               flatpak_decomposed_get_ref (app_ref),
+-               local_error ? local_error->message : "unknown reason");
+-      return TRUE;
+-    }
++    return flatpak_fail_error (error, FLATPAK_ERROR_PERMISSION_DENIED,
++                               _("Running %s is not possible: parental controls could not be checked: %s"),
++                               flatpak_decomposed_get_ref (app_ref), local_error->message);
+ 
+   manager = mct_manager_new (system_bus);
+   app_filter = mct_manager_get_app_filter (manager, getuid (),

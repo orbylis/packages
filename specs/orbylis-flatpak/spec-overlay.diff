@@ -1,6 +1,6 @@
 --- a/spec
 +++ b/spec
-@@ -31,6 +31,24 @@
+@@ -31,6 +31,26 @@
  License:        LGPL-2.1-or-later
  URL:            https://flatpak.org/
  Source0:        https://github.com/flatpak/flatpak/releases/download/%{version}/%{name}-%{real_flatpak_version}.tar.xz
@@ -18,6 +18,8 @@
 +Patch:          orbylis-flatpak-game-drives.patch
 +# The hidraw devices of a class that udev rules name (VR controller dongles), without --device=all
 +Patch:          orbylis-flatpak-hidraw.patch
++# Parental controls ask the system bus by its socket and refuse without it
++Patch:          orbylis-flatpak-parental-bus.patch
 +Source2:        orbylis-firefox-policies.json
 +Source3:        orbylis-chromium-policy.json
 +# The apps (from the Orbylis remote) that get the partitions flagged for games
@@ -25,7 +27,7 @@
  
  %if 0%{?fedora}
  # Add Fedora flatpak repositories
-@@ -188,6 +206,14 @@
+@@ -188,6 +208,14 @@
  install -D -p -m 0644 -t %{buildroot}%{_unitdir} %{SOURCE1}
  %endif
  
@@ -40,7 +42,7 @@
  %find_lang %{name}
  
  
-@@ -224,6 +250,10 @@
+@@ -224,6 +252,10 @@
  # Comply with the packaging guidelines about not mixing relative and absolute
  # paths in doc.
  %doc %{_pkgdocdir}
