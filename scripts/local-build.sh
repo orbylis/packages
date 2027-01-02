@@ -99,7 +99,7 @@ while read -r n; do
     # Patches are part of the hash. A spec directory with a HASHEXTRAS marker also hashes every other file next to the spec
     # (unit files, helper scripts: Source1...), which a change must rebuild; all other directories hash as they always did.
     extras=; [ ! -f /pk/specs/orbylis-$n/HASHEXTRAS ] || extras=$(find /pk/specs/orbylis-$n -maxdepth 1 -type f ! -name "*.spec" ! -name "*.patch" \
-      ! -name UPSTREAM ! -name REBUILD ! -name FETCH ! -name RAWHIDE ! -name FEDORA ! -name BUILDREPO ! -name FEDORA-GAP ! -name LOCAL ! -name HASHEXTRAS ! -name FEDORA-FILES ! -name spec-overlay.diff \
+      ! -name UPSTREAM ! -name REBUILD ! -name FETCH ! -name RAWHIDE ! -name FEDORA ! -name BUILDREPO ! -name FEDORA-GAP ! -name LOCAL ! -name HASHEXTRAS ! -name FEDORA-FILES ! -name spec-overlay.diff ! -name sources.sha256 \
       ! -name "*.tar.*" ! -name "*.crate" | sort)
     h=$(cat $spec /pk/specs/orbylis-$n/*.patch 2>/dev/null <(grep -P "^$n\t" /pk/components.tsv) $extras | sha256sum | cut -d" " -f1)
   fi
@@ -145,6 +145,10 @@ while read -r n; do
     cp /pk/specs/orbylis-$n/* ~/rpmbuild/SOURCES/
     # UPSTREAM packages (scripts/follow-upstream-release.sh) vendor nothing: their sources are downloaded
     { [ -f /pk/specs/orbylis-$n/UPSTREAM ] || [ -f /pk/specs/orbylis-$n/FETCH ]; } && { echo "== downloading the sources of $n"; spectool -g -C ~/rpmbuild/SOURCES $spec; } >> $L 2>&1 || true
+    # What was downloaded has to be what was recorded for this version (sources.sha256)
+    if [ -f /pk/specs/orbylis-$n/UPSTREAM ] || [ -f /pk/specs/orbylis-$n/FETCH ]; then
+      bash /pk/scripts/check-sources.sh $spec /pk/specs/orbylis-$n ~/rpmbuild/SOURCES >> $L 2>&1 || { tail -n 1 $L; echo "FAIL(source) $n"; continue; }
+    fi
   else
   stale="/out/repo/orbylis-$n-[0-9]*.rpm /out/repo/orbylis-$n-debug*.rpm"
   curl -sfL --retry 4 --retry-delay 5 --retry-all-errors https://github.com/orbylis/orbylis-$repo/archive/refs/tags/$v.tar.gz -o ~/rpmbuild/SOURCES/orbylis-$repo-$v.tar.gz || { echo "FAIL(source) $n"; continue; }

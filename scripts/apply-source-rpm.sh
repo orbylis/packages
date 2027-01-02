@@ -104,7 +104,7 @@ if [ -f "$listed" ]; then
         [[ -z $file || $file == */* ]] || rm -f -- "$dir/$file"
     done < "$listed"
 else
-    find "$dir" -maxdepth 1 -type f ! -name RAWHIDE ! -name FEDORA ! -name FEDORA-GAP ! -name REBUILD ! -name FETCH ! -name spec-overlay.diff ! -name 'orbylis-*.patch' ! -name 'build-*.patch' -delete
+    find "$dir" -maxdepth 1 -type f ! -name RAWHIDE ! -name FEDORA ! -name FEDORA-GAP ! -name REBUILD ! -name FETCH ! -name sources.sha256 ! -name spec-overlay.diff ! -name 'orbylis-*.patch' ! -name 'build-*.patch' -delete
 fi
 if [ "$marker" = FEDORA ]; then
     find "$work" -maxdepth 1 -type f ! -name "orbylis-$name.spec" -printf '%f\n' | LC_ALL=C sort > "$listed"

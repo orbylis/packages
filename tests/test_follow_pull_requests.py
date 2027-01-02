@@ -16,6 +16,10 @@ BUILD = """#!/bin/bash
 env > "$1/env"
 if [ "$ONLY" = bad ]; then echo "FAIL bad"; else echo "OK   $ONLY"; fi
 """
+SOURCES = """#!/bin/bash
+# fake check-sources.sh --record <spec> <dir>: notes the version it recorded and whether it could see a token
+echo "${GH_TOKEN-none} $(sed -n 's/^Version: *//p' "$2")" > "$3/sources.sha256"
+"""
 GH = """#!/bin/bash
 echo "$*" >> "$GH_LOG"
 case "$1 $2" in
@@ -46,6 +50,7 @@ class Repo(unittest.TestCase):
         self.write("scripts/follow-upstream-release.sh", FOLLOW, 0o755)
         self.write("scripts/follow-qt.sh", "#!/bin/sh\nexit 0\n", 0o755)
         self.write("scripts/local-build.sh", BUILD, 0o755)
+        self.write("scripts/check-sources.sh", SOURCES, 0o755)
         self.write("qt-version", "6.0\n")
         self.git("add", "-A")
         self.git("commit", "-qm", "import")
@@ -109,6 +114,8 @@ class Repo(unittest.TestCase):
         self.assertEqual(sorted(self.heads()), ["refs/heads/follow/orbylis-good", "refs/heads/main"])
         self.assertEqual(len(self.calls("pr create")), 1)
         self.assertEqual(len(self.calls("issue create")), 1)
+        # The new version's hashes are part of the proposal, recorded without the token
+        self.assertEqual(self.git("show", "origin/follow/orbylis-good:specs/orbylis-good/sources.sha256"), "none 2.0\n")
         message = self.git("log", "-1", "--format=%an|%B", "origin/follow/orbylis-good")
         self.assertTrue(message.startswith(f"{BOT}|feat(good): follow upstream release 2.0"), message)
         self.assertNotIn("[skip ci]", message, "merging has to start the build")

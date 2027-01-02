@@ -48,7 +48,7 @@ fi
 "$here/scripts/apply-spec-overlay.sh" "$dir" "$tmp/new/$repo.spec"
 
 # Replace what came from them last time, keep our markers and patches
-find "$dir" -maxdepth 1 -type f ! -name NEGATIVO17 ! -name REBUILD ! -name FETCH ! -name spec-overlay.diff ! -name 'orbylis-*.patch' ! -name 'build-*.patch' -delete
+find "$dir" -maxdepth 1 -type f ! -name NEGATIVO17 ! -name REBUILD ! -name FETCH ! -name sources.sha256 ! -name spec-overlay.diff ! -name 'orbylis-*.patch' ! -name 'build-*.patch' -delete
 mkdir -p "$dir"
 cp -a "$tmp/new/." "$dir/"
 mv "$dir/$repo.spec" "$spec"

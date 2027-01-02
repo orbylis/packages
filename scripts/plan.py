@@ -33,7 +33,7 @@ for l in open(os.path.join(root, "lanes.tsv")):
 
 QT_PRIVATE = {"qt-theme"}
 SKIP_EXTRAS = {"UPSTREAM", "REBUILD", "FETCH", "RAWHIDE", "FEDORA", "BUILDREPO", "FEDORA-GAP", "LOCAL", "HASHEXTRAS",
-               "FEDORA-FILES", "spec-overlay.diff"}
+               "FEDORA-FILES", "spec-overlay.diff", "sources.sha256"}
 
 def spec_hash(n):
     d = os.path.join(root, "specs", "orbylis-" + n)

@@ -25,6 +25,11 @@ offer() { # <name> <kind>: build the changed package and write its patch only if
     local name=$1 kind=$2 path version
     path=$(follow_path "$name")
     [ -n "$(git status --porcelain -- "$path")" ] || return 0
+    # A new version downloads new files: their hashes are part of the proposal
+    if [ -f "$path/FETCH" ] || [ -f "$path/UPSTREAM" ]; then
+        env -u GH_TOKEN -u GITHUB_TOKEN scripts/check-sources.sh --record "$path/orbylis-$name.spec" "$path" \
+            || { issue nobuild "$name" ""; failed=1; restore "$path"; return 0; }
+    fi
     git add -A -- "$path"
     if [ "$name" = qt-version ]; then
         version=$(cat qt-version)
